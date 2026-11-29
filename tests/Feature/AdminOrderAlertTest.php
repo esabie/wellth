@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Notifications\Channels\MnotifyChannel;
+use App\Notifications\OrderPaidAdminSmsNotification;
 use App\Notifications\OrderPaidCustomerSmsNotification;
 use App\Notifications\OrderPaymentProofSubmittedNotification;
 use App\Notifications\OrderPaymentProofSubmittedSmsNotification;
@@ -51,7 +52,7 @@ test('the admin panel shows database notifications', function () {
     expect($panel->hasDatabaseNotifications())->toBeTrue();
 });
 
-test('placing an order emails and databases the admin', function () {
+test('placing an order emails, texts, and databases the admin', function () {
     Notification::fake();
 
     $admin = User::factory()->create();
@@ -82,7 +83,12 @@ test('placing an order emails and databases the admin', function () {
             && in_array('database', $channels, true),
     );
 
-    Notification::assertSentOnDemandTimes(OrderPlacedAdminSmsNotification::class, 0);
+    Notification::assertSentOnDemand(
+        OrderPlacedAdminSmsNotification::class,
+        fn (OrderPlacedAdminSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0244000111')
+            && $notification->order->is($order)
+            && in_array(MnotifyChannel::class, $channels, true),
+    );
 
     Notification::assertSentOnDemand(
         OrderPlacedCustomerNotification::class,
@@ -150,6 +156,13 @@ test('confirming payment texts the buyer', function () {
     Notification::assertSentOnDemand(
         OrderPaidCustomerSmsNotification::class,
         fn (OrderPaidCustomerSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0555000111')
+            && $notification->order->is($order)
+            && in_array(MnotifyChannel::class, $channels, true),
+    );
+
+    Notification::assertSentOnDemand(
+        OrderPaidAdminSmsNotification::class,
+        fn (OrderPaidAdminSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0244000111')
             && $notification->order->is($order)
             && in_array(MnotifyChannel::class, $channels, true),
     );

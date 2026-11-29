@@ -5,10 +5,13 @@ namespace App\Support;
 use App\Models\Feedback;
 use App\Models\Order;
 use App\Models\User;
+use App\Notifications\Channels\MnotifyChannel;
 use App\Notifications\FeedbackSubmittedAdminNotification;
 use App\Notifications\OrderPaidAdminNotification;
+use App\Notifications\OrderPaidAdminSmsNotification;
 use App\Notifications\OrderPaymentProofSubmittedNotification;
 use App\Notifications\OrderPlacedAdminNotification;
+use App\Notifications\OrderPlacedAdminSmsNotification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -20,6 +23,7 @@ class ShopAdminNotifier
     {
         $this->mail('order_placed', $order, new OrderPlacedAdminNotification($order));
         $this->database('order_placed', $order, new OrderPlacedAdminNotification($order));
+        $this->sms('order_placed', $order, new OrderPlacedAdminSmsNotification($order));
     }
 
     public function paymentProofSubmitted(Order $order): void
@@ -32,6 +36,7 @@ class ShopAdminNotifier
     {
         $this->mail('order_paid', $order, new OrderPaidAdminNotification($order));
         $this->database('order_paid', $order, new OrderPaidAdminNotification($order));
+        $this->sms('order_paid', $order, new OrderPaidAdminSmsNotification($order));
     }
 
     public function feedbackSubmitted(Feedback $feedback): void
@@ -86,6 +91,40 @@ class ShopAdminNotifier
             'event' => $event,
             'order' => $order->uuid,
             'recipients' => $admins->count(),
+        ]);
+    }
+
+    private function sms(string $event, Order $order, object $notification): void
+    {
+        if (! filled(config('services.mnotify.api_key'))) {
+            Log::warning('admin.alert_sms_skipped', [
+                'event' => $event,
+                'order' => $order->uuid,
+                'reason' => 'mnotify_not_configured',
+            ]);
+
+            return;
+        }
+
+        $phone = $this->settings->adminNotificationPhone();
+
+        if (blank($phone)) {
+            Log::warning('admin.alert_sms_skipped', [
+                'event' => $event,
+                'order' => $order->uuid,
+                'reason' => 'admin_phone_not_configured',
+            ]);
+
+            return;
+        }
+
+        Notification::route(MnotifyChannel::class, PhoneNumber::forSms($phone))
+            ->notify($notification);
+
+        Log::info('admin.alert_sms_queued', [
+            'event' => $event,
+            'order' => $order->uuid,
+            'phone' => PhoneNumber::normalize($phone),
         ]);
     }
 }

@@ -8,6 +8,7 @@ use Filament\Support\Contracts\HasLabel;
 enum SmsTemplate: string implements HasDescription, HasLabel
 {
     case OrderPlacedAdmin = 'order_placed_admin';
+    case OrderPaidAdmin = 'order_paid_admin';
     case OrderPlacedCustomer = 'order_placed_customer';
     case PaymentProofAdmin = 'payment_proof_admin';
     case OrderPaidCustomer = 'order_paid_customer';
@@ -26,6 +27,7 @@ enum SmsTemplate: string implements HasDescription, HasLabel
     {
         return match ($this) {
             self::OrderPlacedAdmin => 'Order placed (admin)',
+            self::OrderPaidAdmin => 'Payment confirmed (admin)',
             self::OrderPlacedCustomer => 'Order placed (customer)',
             self::PaymentProofAdmin => 'Payment proof uploaded (admin)',
             self::OrderPaidCustomer => 'Payment confirmed (customer)',
@@ -41,6 +43,7 @@ enum SmsTemplate: string implements HasDescription, HasLabel
     {
         return match ($this) {
             self::OrderPlacedAdmin => 'Sent to the admin alert phone when a customer places an order.',
+            self::OrderPaidAdmin => 'Sent to the admin alert phone when a customer payment is confirmed.',
             self::OrderPlacedCustomer => 'Sent to the customer when they place an order, before Paystack payment is completed.',
             self::PaymentProofAdmin => 'Sent to the admin alert phone when legacy MoMo proof is uploaded.',
             self::OrderPaidCustomer => 'Sent to the customer when payment is confirmed (Paystack or admin). {loyalty_suffix} only fills in for first-time buyers whose next order will qualify for the second-purchase discount.',
@@ -56,6 +59,7 @@ enum SmsTemplate: string implements HasDescription, HasLabel
     {
         return match ($this) {
             self::OrderPlacedAdmin => 'New order {order} from {name}. Total {currency} {total}. Waiting for payment.',
+            self::OrderPaidAdmin => 'Payment received for {order} from {name}. Total {currency} {total}.',
             self::OrderPlacedCustomer => 'Hi {first_name}, your Wellth order {order} ({currency} {total}) is awaiting payment. Complete checkout here: {payment_url}',
             self::PaymentProofAdmin => 'Payment proof uploaded for {order} ({currency} {total}) by {name}. Review and confirm in admin.',
             self::OrderPaidCustomer => "Hi {first_name}, Your payment for order {order} ({currency} {total}) is confirmed. We're preparing your fresh blends with care. Your order will be ready within 72 hours. Thank you for choosing us!{loyalty_suffix}",
@@ -73,7 +77,7 @@ enum SmsTemplate: string implements HasDescription, HasLabel
     public function placeholders(): array
     {
         return match ($this) {
-            self::OrderPlacedAdmin, self::PaymentProofAdmin => ['{order}', '{name}', '{currency}', '{total}'],
+            self::OrderPlacedAdmin, self::OrderPaidAdmin, self::PaymentProofAdmin => ['{order}', '{name}', '{currency}', '{total}'],
             self::OrderPlacedCustomer => ['{first_name}', '{order}', '{currency}', '{total}', '{payment_url}'],
             self::OrderPaidCustomer => ['{first_name}', '{order}', '{currency}', '{total}', '{loyalty_suffix}'],
             self::OrderShippedCustomer => ['{first_name}', '{order}', '{city_suffix}'],
