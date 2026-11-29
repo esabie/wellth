@@ -1,0 +1,213 @@
+<?php
+
+use App\Enums\OrderStatus;
+use App\Filament\Pages\BuildBlend;
+use App\Filament\Resources\Orders\OrderResource;
+use App\Models\Order;
+use App\Models\User;
+use App\Notifications\Channels\MnotifyChannel;
+use App\Notifications\OrderPlacedAdminSmsNotification;
+use App\Notifications\OrderPlacedCustomerSmsNotification;
+use App\Support\BlendBottle;
+use App\Support\PhoneNumber;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+test('guests are redirected to the admin login when opening build a blend', function () {
+    $this->get(BuildBlend::getUrl())
+        ->assertRedirect(Filament::getLoginUrl());
+});
+
+test('admins see the ingredients around an empty bottle', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(BuildBlend::getUrl())
+        ->assertOk()
+        ->assertSee('Ginger')
+        ->assertSee('Celery')
+        ->assertSee('0ml / 300ml')
+        ->assertSee('The bottle is empty.');
+});
+
+test('each pour adds 30ml and the eleventh pour does not fit', function () {
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'ginger');
+    }
+
+    $component->call('addPour', 'lemon')
+        ->assertNotDispatched('blend-poured');
+
+    expect($component->get('pours'))->toHaveCount(BlendBottle::maxPours())
+        ->and($component->instance()->filledMl())->toBe(300)
+        ->and($component->get('pours'))->each->toBe('ginger');
+});
+
+test('an unknown ingredient is refused', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(BuildBlend::class)
+        ->call('addPour', 'unicorn')
+        ->assertHasErrors(['pours'])
+        ->assertSet('pours', []);
+});
+
+test('undo removes the last pour', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(BuildBlend::class)
+        ->call('addPour', 'ginger')
+        ->assertDispatched('blend-poured', color: '#e39b2b', land: '90%', full: false)
+        ->call('addPour', 'lemon')
+        ->call('undoPour')
+        ->assertSet('pours', ['ginger']);
+});
+
+test('a bottle that is not full cannot be saved', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(BuildBlend::class)
+        ->call('addPour', 'ginger')
+        ->set('customerName', 'Ama Mensah')
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('unitPrice', '80')
+        ->call('save')
+        ->assertHasErrors(['pours' => 'Fill the bottle before saving.']);
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('a full bottle requires a customer name', function () {
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'pineapple');
+    }
+
+    $component
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('unitPrice', '80')
+        ->call('save')
+        ->assertHasErrors(['customerName' => 'Enter the customer name.']);
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('a full bottle requires a price above zero', function () {
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'pineapple');
+    }
+
+    $component
+        ->set('customerName', 'Ama Mensah')
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('unitPrice', '0')
+        ->call('save')
+        ->assertHasErrors(['unitPrice' => 'Enter a price above zero.']);
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('saving a full bottle texts the customer a payment link and does not text the admin', function () {
+    Notification::fake();
+    config(['services.mnotify.api_key' => 'test-mnotify-key']);
+
+    $this->actingAs(User::factory()->create());
+
+    $pours = [
+        'ginger', 'ginger', 'ginger', 'ginger',
+        'pineapple', 'pineapple', 'pineapple',
+        'lemon', 'lemon', 'lemon',
+    ];
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach ($pours as $slug) {
+        $component->call('addPour', $slug);
+    }
+
+    $component
+        ->set('customerName', 'Ama Mensah')
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('quantity', 2)
+        ->set('unitPrice', '100')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(OrderResource::getUrl('view', ['record' => Order::query()->sole()]));
+
+    $order = Order::query()->sole();
+    $item = $order->items()->sole();
+
+    expect($order->status)->toBe(OrderStatus::Pending)
+        ->and($order->customer_name)->toBe('Ama Mensah')
+        ->and($order->customer_phone)->toBe('0244000111')
+        ->and($order->shipping_line1)->toBe('12 Ring Road')
+        ->and($order->shipping_city)->toBe('Accra')
+        ->and($order->total)->toBe('200.00')
+        ->and($order->service_fee_amount)->toBe('0.00')
+        ->and($item->product_id)->toBeNull()
+        ->and($item->product_name)->toBe('Custom blend')
+        ->and($item->quantity)->toBe(2)
+        ->and($item->unit_price)->toBe('100.00')
+        ->and($item->blend)->toHaveCount(10)
+        ->and(app(BlendBottle::class)->describe($item->blend))->toBe('Ginger × 4, Pineapple × 3, Lemon × 3');
+
+    Notification::assertSentOnDemand(
+        OrderPlacedCustomerSmsNotification::class,
+        function (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable) use ($order): bool {
+            return $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0244000111')
+                && $notification->order->is($order)
+                && in_array(MnotifyChannel::class, $channels, true)
+                && str_contains($notification->toMnotify($notifiable), route('checkout.payment', $order));
+        },
+    );
+
+    Notification::assertSentOnDemandTimes(OrderPlacedAdminSmsNotification::class, 0);
+});
+
+test('saving a blend order still succeeds when texting is not configured', function () {
+    Notification::fake();
+    config(['services.mnotify.api_key' => null]);
+
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'lemon');
+    }
+
+    $component
+        ->set('customerName', 'Ama Mensah')
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('unitPrice', '80')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Order::query()->count())->toBe(1);
+
+    Notification::assertNothingSent();
+});

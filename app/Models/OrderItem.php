@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'lactose_intolerant',
     'with_ginger',
     'line_total',
+    'blend',
 ])]
 class OrderItem extends Model
 {
@@ -36,6 +37,7 @@ class OrderItem extends Model
             'lactose_intolerant' => 'boolean',
             'with_ginger' => 'boolean',
             'line_total' => 'decimal:2',
+            'blend' => 'array',
         ];
     }
 
