@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Orders\RelationManagers;
 
+use App\Models\OrderItem;
+use App\Support\BlendBottle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -20,6 +22,17 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('product_name')
                     ->label('Product')
                     ->searchable(),
+                TextColumn::make('blend')
+                    ->label('Blend')
+                    ->getStateUsing(function (OrderItem $record): ?string {
+                        if (! is_array($record->blend) || $record->blend === []) {
+                            return null;
+                        }
+
+                        return app(BlendBottle::class)->describe($record->blend);
+                    })
+                    ->placeholder('—')
+                    ->wrap(),
                 TextColumn::make('lactose_intolerant')
                     ->label('Milk')
                     ->placeholder('—')
