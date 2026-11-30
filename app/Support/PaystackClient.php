@@ -89,6 +89,8 @@ class PaystackClient
             'reference' => $body['data']['reference'],
             'message' => $body['message'] ?? null,
             'has_authorization_url' => filled($body['data']['authorization_url']),
+            'status' => $response->status(),
+            'response' => $this->redactedResponse($body),
         ]);
 
         return [
@@ -168,6 +170,8 @@ class PaystackClient
             'paystack_status' => $body['status'] ?? null,
             'message' => $result['message'],
             ...$this->transactionContext(is_array($data) ? $data : []),
+            'status' => $response->status(),
+            'response' => $this->redactedResponse(is_array($body) ? $body : []),
         ]);
 
         return $result;
@@ -286,9 +290,32 @@ class PaystackClient
         $json = $response->json();
 
         if (is_array($json)) {
-            return $json;
+            return $this->redactedResponse($json);
         }
 
         return mb_substr($response->body(), 0, 2000);
+    }
+
+    /**
+     * The Paystack JSON body, with reusable charge credentials removed.
+     *
+     * @param  array<mixed>  $body
+     * @return array<mixed>
+     */
+    private function redactedResponse(array $body): array
+    {
+        $redacted = [];
+
+        foreach ($body as $key => $value) {
+            if (in_array($key, ['authorization_code', 'signature'], true)) {
+                $redacted[$key] = '[redacted]';
+
+                continue;
+            }
+
+            $redacted[$key] = is_array($value) ? $this->redactedResponse($value) : $value;
+        }
+
+        return $redacted;
     }
 }

@@ -107,12 +107,17 @@ test('checkout store initializes paystack and redirects to the authorization url
         && $request['reference'] === $order->paystack_reference);
 
     $entry = collect($logged)->firstWhere('message', 'checkout.redirecting_to_paystack');
+    $paystack = collect($logged)->firstWhere('message', 'paystack.initialize_response');
 
     expect($entry)->not->toBeNull()
         ->and($entry['context']['order'])->toBe($order->uuid)
         ->and($entry['context']['reference'])->toBe($order->paystack_reference)
         ->and($entry['context']['amount'])->toBe('203.98')
-        ->and($entry['context']['currency'])->toBe('GHS');
+        ->and($entry['context']['currency'])->toBe('GHS')
+        ->and($paystack['context']['response']['message'])->toBe('Authorization URL created')
+        ->and($paystack['context']['response']['data']['authorization_url'])->toBe('https://checkout.paystack.com/test-checkout')
+        ->and($paystack['context']['response']['data']['access_code'])->toBe('access_test_123')
+        ->and(json_encode($paystack['context']))->not->toContain('sk_test_wellth');
 });
 
 test('checkout store falls back to the payment page when paystack initialize fails', function () {
@@ -251,6 +256,10 @@ test('paystack callback marks the order paid on successful verification', functi
         ->and($entry['context']['gateway_response'])->toBe('Transaction successful')
         ->and($entry['context']['authorization_brand'])->toBe('MTN')
         ->and($entry['context']['fees'])->toBe(4)
+        ->and($entry['context']['response']['message'])->toBe('Verification successful')
+        ->and($entry['context']['response']['data']['gateway_response'])->toBe('Transaction successful')
+        ->and($entry['context']['response']['data']['authorization']['authorization_code'])->toBe('[redacted]')
+        ->and($entry['context']['response']['data']['authorization']['brand'])->toBe('MTN')
         ->and(json_encode($entry['context']))->not->toContain('AUTH_secret');
 });
 
