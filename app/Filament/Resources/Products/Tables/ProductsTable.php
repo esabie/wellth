@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Tables;
 
 use App\Enums\ProductTag;
+use App\Models\Product;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -51,8 +52,18 @@ class ProductsTable
                     ->sortable(),
                 TextColumn::make('stock_quantity')
                     ->label('Stock')
-                    ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->formatStateUsing(function (mixed $state, Product $record): string {
+                        if (! $record->requiresGingerChoice()) {
+                            return (string) $state;
+                        }
+
+                        return sprintf(
+                            '%d with ginger · %d without',
+                            (int) $record->stock_with_ginger,
+                            (int) $record->stock_without_ginger,
+                        );
+                    }),
                 IconColumn::make('is_active')
                     ->boolean(),
                 TextColumn::make('sort_order')

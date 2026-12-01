@@ -63,15 +63,20 @@ function isDrinkOnlyCart(items) {
     return items.length > 0 && items.every(isDrink);
 }
 
+function containsDrink(items) {
+    return items.some(isDrink);
+}
+
 function minimumState(items, shopMinimum) {
     const drinkOnly = isDrinkOnlyCart(items);
     const minimumOrderQuantity = drinkOnly ? 1 : shopMinimum;
     const countTowardMinimum = drinkOnly ? unitCount(items) : shotUnitCount(items);
+    const meetsMinimumOrder = items.length > 0 && (containsDrink(items) || countTowardMinimum >= minimumOrderQuantity);
 
     return {
         minimum_order_quantity: minimumOrderQuantity,
-        meets_minimum_order: countTowardMinimum >= minimumOrderQuantity,
-        remaining_for_minimum_order: Math.max(0, minimumOrderQuantity - countTowardMinimum),
+        meets_minimum_order: meetsMinimumOrder,
+        remaining_for_minimum_order: meetsMinimumOrder ? 0 : Math.max(0, minimumOrderQuantity - countTowardMinimum),
     };
 }
 

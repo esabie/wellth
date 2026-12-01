@@ -30,28 +30,34 @@ test('drink-only carts meet the minimum from a single bottle', function () {
         );
 });
 
-test('mixed carts still require the shop shot minimum excluding drinks', function () {
+test('a drink lets the cart checkout without filling the shot minimum', function () {
     app(ShopSettings::class)->putCheckout([
         ShopSettings::MINIMUM_ORDER_QUANTITY => 10,
     ]);
 
-    $drink = Product::factory()->drink()->create(['price' => 45.00]);
+    $drink = Product::factory()->drink()->create(['price' => 25.00]);
     $shot = Product::factory()->create(['price' => 20.00, 'pack_units' => 1]);
 
     $cart = app(Cart::class);
-    $cart->add($drink, 3);
-    $cart->add($shot, 4);
+    $cart->add($shot, 1);
+    $cart->add($drink, 1);
 
     expect($cart->isDrinkOnlyCart())->toBeFalse()
-        ->and($cart->shotUnitCount())->toBe(4)
-        ->and($cart->minimumOrderQuantity())->toBe(10)
-        ->and($cart->meetsMinimumOrder())->toBeFalse()
-        ->and($cart->remainingForMinimumOrder())->toBe(6);
+        ->and($cart->containsDrink())->toBeTrue()
+        ->and($cart->shotUnitCount())->toBe(1)
+        ->and($cart->meetsMinimumOrder())->toBeTrue()
+        ->and($cart->remainingForMinimumOrder())->toBe(0);
 
-    $cart->add($shot, 6);
+    $this->post(route('checkout.store'), [
+        'customer_name' => 'Ama Mensah',
+        'customer_phone' => '0244111222',
+        'shipping_line1' => '12 Liberation Road',
+        'shipping_city' => 'Accra',
+        'shipping_region' => 'Greater Accra',
+    ])->assertRedirect();
 
-    expect($cart->shotUnitCount())->toBe(10)
-        ->and($cart->meetsMinimumOrder())->toBeTrue();
+    expect(Order::query()->count())->toBe(1)
+        ->and(Order::query()->first()->items)->toHaveCount(2);
 });
 
 test('checkout accepts a single drink bottle', function () {

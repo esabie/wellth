@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Enums\ProductTag;
+use App\Models\Product;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -77,7 +78,19 @@ class ProductInfolist
                 ImageEntry::make('image_path')
                     ->placeholder('-'),
                 TextEntry::make('stock_quantity')
-                    ->numeric(),
+                    ->label('Stock')
+                    ->numeric()
+                    ->visible(fn (Product $record): bool => ! $record->requiresGingerChoice()),
+                TextEntry::make('stock_with_ginger')
+                    ->label('With Ginger stock')
+                    ->numeric()
+                    ->placeholder('0')
+                    ->visible(fn (Product $record): bool => $record->requiresGingerChoice()),
+                TextEntry::make('stock_without_ginger')
+                    ->label('Without ginger stock')
+                    ->numeric()
+                    ->placeholder('0')
+                    ->visible(fn (Product $record): bool => $record->requiresGingerChoice()),
                 IconEntry::make('is_active')
                     ->boolean(),
                 TextEntry::make('sort_order')

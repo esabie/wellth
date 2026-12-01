@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Enums\ProductTag;
+use App\Models\Product;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -59,10 +61,27 @@ class ProductForm
                             ->visibility('public')
                             ->imageEditor(),
                         TextInput::make('stock_quantity')
+                            ->label('Stock')
                             ->numeric()
                             ->default(0)
-                            ->required()
-                            ->minValue(0),
+                            ->required(fn (Get $get): bool => $get('slug') !== Product::TIGERNUT_SLUG)
+                            ->minValue(0)
+                            ->visible(fn (Get $get): bool => $get('slug') !== Product::TIGERNUT_SLUG)
+                            ->dehydrated(fn (Get $get): bool => $get('slug') !== Product::TIGERNUT_SLUG),
+                        TextInput::make('stock_with_ginger')
+                            ->label('With Ginger stock')
+                            ->numeric()
+                            ->minValue(0)
+                            ->required(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG)
+                            ->visible(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG)
+                            ->dehydrated(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG),
+                        TextInput::make('stock_without_ginger')
+                            ->label('Without ginger stock')
+                            ->numeric()
+                            ->minValue(0)
+                            ->required(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG)
+                            ->visible(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG)
+                            ->dehydrated(fn (Get $get): bool => $get('slug') === Product::TIGERNUT_SLUG),
                         TextInput::make('bottle_size')
                             ->maxLength(40)
                             ->placeholder('e.g. 60ml'),

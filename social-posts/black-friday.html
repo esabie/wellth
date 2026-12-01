@@ -430,6 +430,299 @@
             margin-top: 4px;
             opacity: 0.7;
         }
+
+        /* 4 · Thank you, punch split */
+        #thanks-split {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            background: var(--punch);
+        }
+
+        #thanks-split .panel {
+            padding: 52px 40px 44px 52px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #fff;
+            min-height: 0;
+        }
+
+        #thanks-split .logo { height: 68px; }
+
+        #thanks-split .chip {
+            display: inline-block;
+            margin-top: 36px;
+            background: var(--ink);
+            color: #fff;
+            font-family: Outfit, sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            padding: 12px 16px;
+        }
+
+        #thanks-split .word {
+            margin-top: 28px;
+            font-size: 118px;
+            color: #fff;
+            line-height: 0.84;
+        }
+
+        #thanks-split .body {
+            margin-top: 28px;
+            max-width: 12ch;
+            font-size: 32px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        #thanks-split .cta-row .url,
+        #thanks-split .cta-row .handle { color: rgba(255, 255, 255, 0.88); }
+
+        #thanks-split .media { overflow: hidden; }
+        #thanks-split .media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        /* 5 · Thank you, photo hero */
+        #thanks-hero {
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) 360px;
+            background: var(--ink);
+        }
+
+        #thanks-hero .media {
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        #thanks-hero .media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 42%;
+            display: block;
+        }
+
+        #thanks-hero .footer {
+            position: relative;
+            padding: 36px 52px 40px;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        #thanks-hero .mark {
+            position: absolute;
+            right: 44px;
+            bottom: 28px;
+            height: 112px;
+            width: auto;
+        }
+
+        #thanks-hero .kicker {
+            color: var(--punch);
+            font-family: Outfit, sans-serif;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        #thanks-hero .word {
+            margin-top: 10px;
+            font-size: 84px;
+            color: #fff;
+            line-height: 0.88;
+        }
+
+        #thanks-hero .footer .cta-row .url {
+            font-size: 30px;
+            color: rgba(247, 244, 239, 0.88);
+        }
+
+        #thanks-hero .footer .cta-row .handle { color: rgba(247, 244, 239, 0.72); }
+
+        /* 6 · Thank you, giant type */
+        #thanks-stack {
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) 320px;
+            background: var(--forest);
+        }
+
+        #thanks-stack .panel {
+            padding: 48px 56px 20px;
+            color: #f7f4ef;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 0;
+        }
+
+        #thanks-stack .logo { height: 64px; }
+
+        #thanks-stack .word {
+            font-size: 168px;
+            line-height: 0.8;
+            letter-spacing: -0.055em;
+            color: #f7f4ef;
+        }
+
+        #thanks-stack .word em {
+            font-style: normal;
+            color: var(--punch);
+        }
+
+        #thanks-stack .sub {
+            margin-top: 18px;
+            font-size: 28px;
+            font-weight: 600;
+            color: rgba(247, 244, 239, 0.78);
+        }
+
+        #thanks-stack .band {
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        #thanks-stack .band img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 35%;
+            display: block;
+        }
+
+        /* 7 · Thank you, three bottles */
+        #thanks-strip {
+            background: var(--paper);
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            padding: 40px 36px 32px;
+            gap: 22px;
+        }
+
+        #thanks-strip .top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        #thanks-strip .logo { height: 58px; }
+
+        #thanks-strip .chip {
+            background: var(--ink);
+            color: #fff;
+            font-family: Outfit, sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            padding: 12px 16px;
+        }
+
+        #thanks-strip .word {
+            margin-top: 18px;
+            font-size: 64px;
+            color: var(--forest);
+            line-height: 0.92;
+        }
+
+        #thanks-strip .photos {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        #thanks-strip .photos div { overflow: hidden; min-height: 0; }
+
+        #thanks-strip .photos img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        #thanks-strip .bar {
+            background: var(--punch);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 22px 28px;
+            font-family: Outfit, sans-serif;
+            font-weight: 700;
+            font-size: 26px;
+            letter-spacing: -0.02em;
+        }
+
+        #thanks-strip .bar span {
+            font-family: "DM Sans", sans-serif;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: 0;
+            opacity: 0.9;
+        }
+
+        /* 8 · Thank you, framed bouquet */
+        #thanks-stamp {
+            background: #163022;
+            position: relative;
+        }
+
+        #thanks-stamp .media {
+            position: absolute;
+            top: 28px;
+            left: 28px;
+            right: 28px;
+            bottom: 300px;
+            overflow: hidden;
+        }
+
+        #thanks-stamp .media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 18%;
+            display: block;
+        }
+
+        #thanks-stamp .card {
+            position: absolute;
+            left: 48px;
+            right: 48px;
+            bottom: 36px;
+            background: var(--punch);
+            color: #fff;
+            padding: 32px 36px 28px;
+        }
+
+        #thanks-stamp .card .logo { height: 52px; margin-bottom: 16px; }
+
+        #thanks-stamp .word {
+            font-size: 92px;
+            line-height: 0.86;
+            color: #fff;
+        }
+
+        #thanks-stamp .card .line {
+            margin-top: 12px;
+            font-size: 26px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.92);
+        }
     </style>
 </head>
 <body>
@@ -513,6 +806,89 @@
                 </div>
                 <div class="cta">Shop now</div>
             </div>
+        </div>
+    </section>
+
+    <section class="board" id="thanks-split" data-name="bf-04-thank-split">
+        <div class="panel">
+            <div>
+                <img class="logo" src="../public/images/logo-dark.png" alt="Wellth">
+                <p class="chip">Black Friday</p>
+                <p class="word">Thank<br>you.</p>
+                <p class="body">For shopping in the sale.</p>
+            </div>
+            <div class="cta-row">
+                <div class="meta">
+                    <p class="url">wellthgh.com</p>
+                    <p class="handle">@wellth.gh</p>
+                </div>
+                <div class="cta light">Until next time</div>
+            </div>
+        </div>
+        <div class="media">
+            <img src="../public/images/formulas/ginger.jpg" alt="">
+        </div>
+    </section>
+
+    <section class="board" id="thanks-hero" data-name="bf-05-thank-hero">
+        <div class="media">
+            <img src="../public/images/formulas/turmeric.jpg" alt="">
+        </div>
+        <div class="footer">
+            <div>
+                <p class="kicker">Black Friday</p>
+                <p class="word">Thank you<br>for shopping.</p>
+            </div>
+            <img class="mark" src="../public/images/logo-dark.png" alt="Wellth">
+            <div class="cta-row">
+                <div class="meta">
+                    <p class="url">You showed up.</p>
+                    <p class="handle">wellthgh.com · @wellth.gh</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="board" id="thanks-stack" data-name="bf-06-thank-stack">
+        <div class="panel">
+            <img class="logo" src="../public/images/logo-dark.png" alt="Wellth">
+            <div>
+                <p class="word">Thank<br>you<em>.</em></p>
+                <p class="sub">For shopping in the Black Friday sale.</p>
+            </div>
+        </div>
+        <div class="band">
+            <img src="../public/images/formulas/beetroot.jpg" alt="">
+        </div>
+    </section>
+
+    <section class="board" id="thanks-strip" data-name="bf-07-thank-strip">
+        <div class="top">
+            <div>
+                <img class="logo" src="../public/images/logo.png" alt="Wellth">
+                <p class="word">Thank you for shopping.</p>
+            </div>
+            <p class="chip">Black Friday</p>
+        </div>
+        <div class="photos">
+            <div><img src="../public/images/formulas/ginger.jpg" alt=""></div>
+            <div><img src="../public/images/formulas/turmeric.jpg" alt=""></div>
+            <div><img src="../public/images/formulas/green.jpg" alt=""></div>
+        </div>
+        <div class="bar">
+            The sale was better with you.
+            <span>wellthgh.com</span>
+        </div>
+    </section>
+
+    <section class="board" id="thanks-stamp" data-name="bf-08-thank-stamp">
+        <div class="media">
+            <img src="../public/images/formulas/bouquet.jpg" alt="">
+        </div>
+        <div class="card">
+            <img class="logo" src="../public/images/logo-dark.png" alt="Wellth">
+            <p class="word">Thank you.</p>
+            <p class="line">For shopping in our Black Friday sale.</p>
         </div>
     </section>
 </body>

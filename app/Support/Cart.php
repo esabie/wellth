@@ -105,6 +105,13 @@ class Cart
             && $items->every(fn (array $item): bool => $item['product']->isDrink());
     }
 
+    public function containsDrink(): bool
+    {
+        return $this->detailedItems()->contains(
+            fn (array $item): bool => $item['product']->isDrink(),
+        );
+    }
+
     public function shopMinimumOrderQuantity(): int
     {
         return app(ShopSettings::class)->minimumOrderQuantity();
@@ -141,11 +148,23 @@ class Cart
 
     public function meetsMinimumOrder(): bool
     {
+        if ($this->detailedItems()->isEmpty()) {
+            return false;
+        }
+
+        if ($this->containsDrink()) {
+            return true;
+        }
+
         return $this->countTowardMinimum() >= $this->minimumOrderQuantity();
     }
 
     public function remainingForMinimumOrder(): int
     {
+        if ($this->meetsMinimumOrder()) {
+            return 0;
+        }
+
         return max(0, $this->minimumOrderQuantity() - $this->countTowardMinimum());
     }
 

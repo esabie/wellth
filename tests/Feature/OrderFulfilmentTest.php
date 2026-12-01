@@ -59,6 +59,45 @@ test('starting preparation decrements stock and notifies the customer once', fun
     Notification::assertSentOnDemandTimes(OrderPreparingCustomerNotification::class, 1);
 });
 
+test('preparing a tigernut order takes each ginger choice from its own stock and cancelling puts it back', function () {
+    $product = Product::factory()->create([
+        'slug' => Product::TIGERNUT_SLUG,
+        'stock_quantity' => 40,
+        'stock_with_ginger' => 10,
+        'stock_without_ginger' => 8,
+    ]);
+    $order = Order::factory()->paid()->create();
+
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $product->id,
+        'quantity' => 3,
+        'with_ginger' => true,
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $product->id,
+        'quantity' => 2,
+        'with_ginger' => false,
+    ]);
+
+    app(StartPreparingOrder::class)->handle($order);
+
+    $product->refresh();
+
+    expect($product->stock_with_ginger)->toBe(7)
+        ->and($product->stock_without_ginger)->toBe(6)
+        ->and($product->stock_quantity)->toBe(40);
+
+    app(RestoreOrderStock::class)->handle($order->fresh());
+
+    $product->refresh();
+
+    expect($product->stock_with_ginger)->toBe(10)
+        ->and($product->stock_without_ginger)->toBe(8)
+        ->and($product->stock_quantity)->toBe(40);
+});
+
 test('marking shipped notifies the customer once and requires preparing status', function () {
     Notification::fake();
 

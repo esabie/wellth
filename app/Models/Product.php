@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
     'compare_at_price',
     'image_path',
     'stock_quantity',
+    'stock_with_ginger',
+    'stock_without_ginger',
     'is_active',
     'tags',
     'sort_order',
@@ -52,6 +54,8 @@ class Product extends Model
             'price' => 'decimal:2',
             'compare_at_price' => 'decimal:2',
             'stock_quantity' => 'integer',
+            'stock_with_ginger' => 'integer',
+            'stock_without_ginger' => 'integer',
             'pack_units' => 'integer',
             'is_active' => 'boolean',
             'tags' => 'array',
@@ -79,6 +83,33 @@ class Product extends Model
     public function requiresGingerChoice(): bool
     {
         return $this->slug === self::TIGERNUT_SLUG;
+    }
+
+    public function stockColumn(?bool $withGinger): string
+    {
+        if ($this->requiresGingerChoice() && $withGinger !== null) {
+            return $withGinger ? 'stock_with_ginger' : 'stock_without_ginger';
+        }
+
+        return 'stock_quantity';
+    }
+
+    /**
+     * @return array{column: string, previous: int, stock: int}
+     */
+    public function applyStockChange(int $delta, ?bool $withGinger = null): array
+    {
+        $column = $this->stockColumn($withGinger);
+        $previous = (int) $this->getAttribute($column);
+        $next = $delta < 0 ? max(0, $previous + $delta) : $previous + $delta;
+
+        $this->update([$column => $next]);
+
+        return [
+            'column' => $column,
+            'previous' => $previous,
+            'stock' => $next,
+        ];
     }
 
     public function isDrink(): bool

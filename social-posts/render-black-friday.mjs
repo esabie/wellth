@@ -14,7 +14,19 @@ const chrome =
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const pageUrl = process.env.BF_URL || 'http://127.0.0.1:8765/social-posts/black-friday.html';
-const boards = ['bf-01-date-drop', 'bf-02-bouquet', 'bf-03-lineup'];
+const allBoards = [
+    'bf-01-date-drop',
+    'bf-02-bouquet',
+    'bf-03-lineup',
+    'bf-04-thank-split',
+    'bf-05-thank-hero',
+    'bf-06-thank-stack',
+    'bf-07-thank-strip',
+    'bf-08-thank-stamp',
+];
+const boards = process.env.BF_BOARDS
+    ? process.env.BF_BOARDS.split(',').map((name) => name.trim()).filter(Boolean)
+    : allBoards;
 
 const userDataDir = await mkdtemp(path.join(tmpdir(), 'wellth-bf-'));
 const profile = path.join(userDataDir, 'profile');
@@ -151,7 +163,12 @@ try {
             expression: `(() => {
                 const el = document.querySelector('[data-name="${name}"]');
                 if (!el) throw new Error('Missing ${name}');
-                el.scrollIntoView({ block: 'center', inline: 'nearest' });
+                document.querySelectorAll('.board').forEach((board) => {
+                    board.style.display = board === el ? '' : 'none';
+                });
+                const rail = document.querySelector('.rail');
+                if (rail) rail.style.display = 'none';
+                window.scrollTo(0, 0);
                 return new Promise((resolve) => {
                     requestAnimationFrame(() => {
                         requestAnimationFrame(() => {

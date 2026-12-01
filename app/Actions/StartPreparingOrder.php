@@ -101,18 +101,17 @@ class StartPreparingOrder
                 continue;
             }
 
-            $previous = $product->stock_quantity;
-            $next = max(0, $previous - $item->quantity);
-
-            $product->update(['stock_quantity' => $next]);
+            $change = $product->applyStockChange(-$item->quantity, $item->with_ginger);
 
             Log::info('fulfilment.stock_decremented', [
                 'order' => $order->uuid,
                 'product_id' => $product->id,
                 'slug' => $product->slug,
+                'column' => $change['column'],
+                'with_ginger' => $item->with_ginger,
                 'quantity' => $item->quantity,
-                'previous_stock' => $previous,
-                'stock' => $next,
+                'previous_stock' => $change['previous'],
+                'stock' => $change['stock'],
             ]);
         }
     }
