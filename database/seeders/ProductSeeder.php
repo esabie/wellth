@@ -86,6 +86,7 @@ class ProductSeeder extends Seeder
             'description' => 'Thirty bottles for the month ahead: five of each Wellth formula. Ginja, Glow Getter, Ruby Rush, Crave Control, Belly Reset, and ABC — mixed, packed, and ready for your daily ritual.',
             'bottle_size' => '30 × 60ml',
             'pack_units' => 30,
+            'chooses_pack' => true,
             'taste' => null,
             'ritual' => 'One shot a day. Let the mix carry you through the month.',
             'highlights' => [

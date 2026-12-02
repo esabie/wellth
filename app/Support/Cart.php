@@ -211,7 +211,7 @@ class Cart
             $withGinger = null;
         }
 
-        if ($product->slug !== Product::MONTHLY_SUBSCRIPTION_SLUG) {
+        if (! $product->choosesPack()) {
             $pack = null;
         }
 

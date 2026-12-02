@@ -45,6 +45,52 @@ test('the monthly pack page lists shots for a custom mix', function () {
         );
 });
 
+test('a renamed pack still offers the standard and custom choice', function () {
+    $pack = Product::factory()->create([
+        'name' => 'The Goodness Pack',
+        'slug' => 'wellth-ritual',
+        'chooses_pack' => true,
+        'pack_units' => 30,
+        'price' => 550,
+        'ritual' => 'One shot a day.',
+        'bottle_size' => '30 × 60ml',
+        'image_path' => 'products/monthly.jpg',
+    ]);
+    $ginja = Product::factory()->create([
+        'name' => 'Ginja',
+        'slug' => 'ginja',
+        'image_path' => 'products/ginja.jpg',
+    ]);
+
+    $this->get(route('shop.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('products.data', fn ($products) => collect($products)->contains(
+                fn (array $item): bool => $item['slug'] === 'wellth-ritual'
+                    && $item['view_product'] === true,
+            ))
+        );
+
+    $this->get(route('shop.show', $pack))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Formulas/Show')
+            ->where('formula.chooses_pack', true)
+            ->where('formula.shots.0.name', 'Ginja')
+            ->where('formula.standard_pack.0', ['name' => 'Ginja', 'quantity' => 5])
+        );
+
+    $this->post(route('cart.store'), [
+        'product_id' => $pack->id,
+        'pack' => [
+            ['product_id' => $ginja->id, 'quantity' => 30],
+        ],
+    ])->assertRedirect()->assertSessionHas('open_cart', true);
+
+    expect(app(Cart::class)->detailedItems()[0]['pack_label'] ?? null)->toBe('30 × Ginja')
+        ->and(PackingReport::formulasForSlug('wellth-ritual'))->toBe(PackingReport::MONTHLY_FORMULAS);
+});
+
 test('the monthly page spells out the standard pack', function () {
     $monthly = Product::factory()->create([
         'name' => 'Wellth Monthly',

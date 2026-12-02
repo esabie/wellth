@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
     'short_description',
     'bottle_size',
     'pack_units',
+    'chooses_pack',
     'description',
     'taste',
     'ritual',
@@ -59,6 +60,7 @@ class Product extends Model
             'stock_with_ginger' => 'integer',
             'stock_without_ginger' => 'integer',
             'pack_units' => 'integer',
+            'chooses_pack' => 'boolean',
             'is_active' => 'boolean',
             'tags' => 'array',
             'sort_order' => 'integer',
@@ -87,14 +89,19 @@ class Product extends Model
         return $this->slug === self::TIGERNUT_SLUG;
     }
 
+    public function choosesPack(): bool
+    {
+        return (bool) $this->chooses_pack || $this->slug === self::MONTHLY_SUBSCRIPTION_SLUG;
+    }
+
     public function showsViewProductButton(): bool
     {
-        return $this->slug === self::MONTHLY_SUBSCRIPTION_SLUG;
+        return $this->choosesPack();
     }
 
     public function isMixedPack(): bool
     {
-        return in_array($this->slug, [
+        return $this->choosesPack() || in_array($this->slug, [
             'weekly-shot-pack',
             self::MONTHLY_SUBSCRIPTION_SLUG,
         ], true);

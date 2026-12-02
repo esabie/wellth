@@ -67,11 +67,19 @@ class PackingReport
      */
     public static function formulasForSlug(?string $slug): ?array
     {
-        return match ($slug) {
+        $formulas = match ($slug) {
             self::BOUQUET_SLUG => self::BOUQUET_FORMULAS,
             Product::MONTHLY_SUBSCRIPTION_SLUG => self::MONTHLY_FORMULAS,
             default => null,
         };
+
+        if ($formulas !== null || $slug === null || $slug === '') {
+            return $formulas;
+        }
+
+        return Product::query()->where('slug', $slug)->where('chooses_pack', true)->exists()
+            ? self::MONTHLY_FORMULAS
+            : null;
     }
 
     private const HEADERS = ['Order', 'Customer', 'Phone', 'City', 'Status', 'Item', 'Quantity', 'Bottles', 'Pack'];

@@ -33,7 +33,11 @@ class ProductForm
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(function (Set $set, ?string $state): void {
+                            ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
+                                if (filled($get('slug'))) {
+                                    return;
+                                }
+
                                 $set('slug', Str::slug((string) $state));
                             }),
                         TextInput::make('slug')
@@ -94,6 +98,10 @@ class ProductForm
                             ->minValue(1)
                             ->default(1)
                             ->required(),
+                        Toggle::make('chooses_pack')
+                            ->label('Standard or custom pack')
+                            ->helperText('Shoppers choose a ready-made mix or build their own before adding this product.')
+                            ->default(false),
                         Toggle::make('is_active')
                             ->default(true)
                             ->required(),

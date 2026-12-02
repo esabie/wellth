@@ -27,7 +27,9 @@ class OrderFeedbackChoices
 
             $slug = $item->product_slug ?: $item->product?->slug;
 
-            if ($slug === Product::MONTHLY_SUBSCRIPTION_SLUG && is_array($item->pack_contents) && $item->pack_contents !== []) {
+            $choosesPack = $item->product?->choosesPack() || $slug === Product::MONTHLY_SUBSCRIPTION_SLUG;
+
+            if ($choosesPack && is_array($item->pack_contents) && $item->pack_contents !== []) {
                 $choices = $choices->merge($this->choicesFromPack($item->pack_contents));
 
                 continue;

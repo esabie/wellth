@@ -142,7 +142,7 @@ class ProductController extends Controller
         $preferProductStory = $product->hasStoryContent();
         $highlights = $product->highlightList();
         $ingredients = $product->storefrontIngredients();
-        $choosesPack = $product->slug === Product::MONTHLY_SUBSCRIPTION_SLUG;
+        $choosesPack = $product->choosesPack();
 
         return [
             'slug' => $product->slug,

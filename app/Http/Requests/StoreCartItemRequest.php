@@ -69,7 +69,7 @@ class StoreCartItemRequest extends FormRequest
                 return;
             }
 
-            if ($product->slug !== Product::MONTHLY_SUBSCRIPTION_SLUG) {
+            if (! $product->choosesPack()) {
                 $validator->errors()->add('pack', 'Only the monthly pack can be customized.');
 
                 return;

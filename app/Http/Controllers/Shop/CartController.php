@@ -61,7 +61,7 @@ class CartController extends Controller
         $withGinger = $product->requiresGingerChoice()
             ? $request->boolean('with_ginger')
             : null;
-        $pack = $product->slug === Product::MONTHLY_SUBSCRIPTION_SLUG && $request->exists('pack')
+        $pack = $product->choosesPack() && $request->exists('pack')
             ? app(MonthlyPack::class)->selection($validated['pack'], max(1, (int) $product->pack_units))
             : null;
 
