@@ -156,7 +156,7 @@ export default function Show({ formula }) {
                         <ProductTags tags={formula.tags} className="absolute top-3 left-3" />
                     </div>
 
-                    <div className="order-2 space-y-7 lg:col-span-6 lg:row-span-2 lg:row-start-1 lg:pt-2">
+                    <div className="order-2 min-w-0 space-y-7 lg:col-span-6 lg:row-span-2 lg:row-start-1 lg:pt-2">
                         <div>
                             <h1 className="font-serif text-4xl leading-[1.05] font-bold tracking-tight text-forest sm:text-5xl">
                                 {formula.name}
@@ -303,7 +303,7 @@ export default function Show({ formula }) {
                                                                     </p>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-1">
+                                                            <div className="flex shrink-0 items-center gap-1">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setShotQuantity(shot.id, quantity - 1)}
