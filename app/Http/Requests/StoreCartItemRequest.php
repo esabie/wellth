@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Models\Product;
+use App\Support\MonthlyPack;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use InvalidArgumentException;
 
 class StoreCartItemRequest extends FormRequest
 {
@@ -28,6 +30,9 @@ class StoreCartItemRequest extends FormRequest
             'quantity' => ['sometimes', 'integer', 'min:1', 'max:48'],
             'lactose_intolerant' => ['sometimes', 'nullable', 'boolean'],
             'with_ginger' => ['sometimes', 'nullable', 'boolean'],
+            'pack' => ['sometimes', 'array', 'min:1'],
+            'pack.*.product_id' => ['required', 'integer'],
+            'pack.*.quantity' => ['required', 'integer', 'min:1'],
         ];
     }
 
@@ -58,6 +63,25 @@ class StoreCartItemRequest extends FormRequest
                     'with_ginger',
                     'Please choose a ginger option before adding Tigernut Drink.',
                 );
+            }
+
+            if (! $this->exists('pack')) {
+                return;
+            }
+
+            if ($product->slug !== Product::MONTHLY_SUBSCRIPTION_SLUG) {
+                $validator->errors()->add('pack', 'Only the monthly pack can be customized.');
+
+                return;
+            }
+
+            try {
+                app(MonthlyPack::class)->selection(
+                    $this->input('pack', []),
+                    max(1, (int) $product->pack_units),
+                );
+            } catch (InvalidArgumentException $exception) {
+                $validator->errors()->add('pack', $exception->getMessage());
             }
         });
     }

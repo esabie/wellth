@@ -104,6 +104,32 @@ test('shop catalog hides products without a storefront image', function () {
         );
 });
 
+test('the monthly subscription is listed with a view product action', function () {
+    Product::factory()->create([
+        'name' => 'Wellth Monthly',
+        'slug' => Product::MONTHLY_SUBSCRIPTION_SLUG,
+        'image_path' => 'products/monthly.jpg',
+    ]);
+    Product::factory()->create([
+        'name' => 'Ginja',
+        'slug' => 'ginja',
+        'image_path' => 'products/ginja.jpg',
+    ]);
+
+    $this->get(route('shop.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Shop/Index')
+            ->where('products.data', fn ($products) => collect($products)->contains(
+                fn (array $item): bool => $item['slug'] === Product::MONTHLY_SUBSCRIPTION_SLUG
+                    && $item['view_product'] === true,
+            ))
+            ->where('products.data', fn ($products) => collect($products)->contains(
+                fn (array $item): bool => $item['slug'] === 'ginja' && $item['view_product'] === false,
+            ))
+        );
+});
+
 test('shop catalog only lists categories that have storefront products', function () {
     $shots = Category::factory()->create(['name' => 'Wellness Shots', 'slug' => 'wellness-shots']);
     Category::factory()->create(['name' => 'Bundles', 'slug' => 'bundles']);

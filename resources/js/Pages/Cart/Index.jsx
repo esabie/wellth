@@ -130,6 +130,11 @@ export default function Index({ items: serverItems, subtotal: serverSubtotal }) 
                                                     {item.option_label || item.lactose_label || item.ginger_label}
                                                 </p>
                                             )}
+                                            {item.pack_label && (
+                                                <p className="mt-1 max-w-sm text-xs leading-snug text-forest">
+                                                    {item.pack_label}
+                                                </p>
+                                            )}
                                             <p className="text-sm text-ink/60">{formatMoney(item.product.price)} each</p>
                                         </div>
                                     </div>

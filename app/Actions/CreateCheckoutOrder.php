@@ -132,6 +132,7 @@ class CreateCheckoutOrder
                     'lactose_intolerant' => $item['lactose_intolerant'],
                     'with_ginger' => $item['with_ginger'],
                     'line_total' => $item['line_total'],
+                    'pack_contents' => $item['pack'],
                 ]);
             }
 

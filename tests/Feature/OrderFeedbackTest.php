@@ -203,6 +203,51 @@ test('bouquet orders expand into the individual bouquet blends', function () {
     expect(Feedback::query()->where('order_id', $order->id)->value('product_id'))->toBe($favourite->id);
 });
 
+test('monthly subscription orders expand into the individual blends', function () {
+    $monthly = Product::factory()->create([
+        'name' => 'Wellth Monthly',
+        'slug' => Product::MONTHLY_SUBSCRIPTION_SLUG,
+    ]);
+
+    foreach ([
+        'ginja' => 'Ginja',
+        'glow-getter' => 'Glow Getter',
+        'ruby-rush' => 'Ruby Rush',
+        'crave-control' => 'Crave Control',
+        'tropic-cool' => 'Belly Reset',
+        'abc' => 'ABC',
+    ] as $slug => $name) {
+        Product::factory()->create([
+            'slug' => $slug,
+            'name' => $name,
+        ]);
+    }
+
+    $order = Order::factory()->delivered()->create([
+        'customer_name' => 'Ama Mensah',
+        'feedback_token' => 'monthlyfeedbacktoken1234567890abcdef',
+    ]);
+
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $monthly->id,
+        'product_name' => 'Wellth Monthly',
+        'product_slug' => Product::MONTHLY_SUBSCRIPTION_SLUG,
+        'quantity' => 1,
+    ]);
+
+    $this->get(route('feedback.show', $order->feedback_token))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Feedback/Show')
+            ->where('includes_bouquet', true)
+            ->has('products', 6)
+            ->where('products.0.name', 'Ginja')
+            ->where('products.0.from_bouquet', true)
+            ->where('products.5.name', 'ABC')
+        );
+});
+
 test('customers can submit feedback for a delivered order', function () {
     Notification::fake();
 

@@ -225,7 +225,12 @@ export default function CartDrawer({ open, onClose }) {
                                                             {item.option_label || item.lactose_label || item.ginger_label}
                                                         </p>
                                                     )}
-                                                    {item.product.short_description && (
+                                                    {item.pack_label && (
+                                                        <p className="mt-1 text-xs leading-snug text-forest">
+                                                            {item.pack_label}
+                                                        </p>
+                                                    )}
+                                                    {item.product.short_description && !item.pack_label && (
                                                         <p className="mt-1 line-clamp-2 text-xs text-ink/50">
                                                             {item.product.short_description}
                                                         </p>

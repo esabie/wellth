@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MonthlyPack;
 use Database\Factories\OrderItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'with_ginger',
     'line_total',
     'blend',
+    'pack_contents',
 ])]
 class OrderItem extends Model
 {
@@ -38,7 +40,21 @@ class OrderItem extends Model
             'with_ginger' => 'boolean',
             'line_total' => 'decimal:2',
             'blend' => 'array',
+            'pack_contents' => 'array',
         ];
+    }
+
+    public function packLabel(): ?string
+    {
+        return app(MonthlyPack::class)->label($this->pack_contents);
+    }
+
+    public function namedQuantity(): string
+    {
+        $label = sprintf('%s × %d', $this->product_name, $this->quantity);
+        $pack = $this->packLabel();
+
+        return $pack === null ? $label : $label.' ('.$pack.')';
     }
 
     public function lactoseLabel(): ?string

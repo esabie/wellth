@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Models\Product;
 use App\Support\Cart;
+use App\Support\MonthlyPack;
 use App\Support\StorefrontVisitLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class CartController extends Controller
             'with_ginger' => $item['with_ginger'],
             'ginger_label' => $item['ginger_label'],
             'option_label' => $item['option_label'],
+            'pack_label' => $item['pack_label'],
         ]);
 
         return Inertia::render('Cart/Index', [
@@ -59,13 +61,19 @@ class CartController extends Controller
         $withGinger = $product->requiresGingerChoice()
             ? $request->boolean('with_ginger')
             : null;
+        $pack = $product->slug === Product::MONTHLY_SUBSCRIPTION_SLUG && $request->exists('pack')
+            ? app(MonthlyPack::class)->selection($validated['pack'], max(1, (int) $product->pack_units))
+            : null;
 
-        $cart->add($product, $quantity, $lactoseIntolerant, $withGinger);
+        $cart->add($product, $quantity, $lactoseIntolerant, $withGinger, $pack);
 
         $preference = $cart->optionLabel($lactoseIntolerant, $withGinger);
+        $packLabel = app(MonthlyPack::class)->label($pack);
         $note = $preference
             ? "Visitor added {$quantity} × {$product->name} ({$preference}) to the cart."
-            : "Visitor added {$quantity} × {$product->name} to the cart.";
+            : ($packLabel
+                ? "Visitor added {$quantity} × {$product->name} ({$packLabel}) to the cart."
+                : "Visitor added {$quantity} × {$product->name} to the cart.");
 
         app(StorefrontVisitLog::class)->note($request, $note);
 
@@ -97,8 +105,31 @@ class CartController extends Controller
             ]);
         }
 
+        $line = $request->string('line')->toString();
+        $items = $cart->items();
+
+        if ($line !== '') {
+            $current = $items[$line] ?? null;
+
+            if ($current === null || (int) $current['product_id'] !== $product->id) {
+                return back()->withErrors([
+                    'line' => 'That item is no longer in your cart.',
+                ]);
+            }
+
+            if ($product->isComingSoon() && $quantity > (int) $current['quantity']) {
+                return back()->withErrors([
+                    'quantity' => 'This shot is coming soon and cannot be added yet.',
+                ]);
+            }
+
+            $cart->updateByKey($line, $quantity);
+
+            return redirect()->back();
+        }
+
         $key = $cart->lineKey($product->id, $lactoseIntolerant, $withGinger);
-        $currentQuantity = (int) ($cart->items()[$key]['quantity'] ?? 0);
+        $currentQuantity = (int) ($items[$key]['quantity'] ?? 0);
 
         if ($product->isComingSoon() && $quantity > $currentQuantity) {
             return back()->withErrors([
@@ -119,6 +150,17 @@ class CartController extends Controller
         $withGinger = $product->requiresGingerChoice()
             ? ($request->exists('with_ginger') ? $request->boolean('with_ginger') : null)
             : null;
+        $line = $request->string('line')->toString();
+
+        if ($line !== '') {
+            $current = $cart->items()[$line] ?? null;
+
+            if ($current !== null && (int) $current['product_id'] === $product->id) {
+                $cart->removeByKey($line);
+            }
+
+            return redirect()->back();
+        }
 
         $cart->remove($product, $lactoseIntolerant, $withGinger);
 

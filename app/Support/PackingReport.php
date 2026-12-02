@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -44,6 +45,34 @@ class PackingReport
         'tropic-cool',
         'abc',
     ];
+
+    /**
+     * Bottles of each formula inside one monthly subscription.
+     *
+     * @var array<string, int>
+     */
+    public const MONTHLY_FORMULAS = [
+        'Ginja' => 5,
+        'Glow Getter' => 5,
+        'Ruby Rush' => 5,
+        'Crave Control' => 5,
+        'Belly Reset' => 5,
+        'ABC' => 5,
+    ];
+
+    /**
+     * Formulas packed inside a mixed pack, keyed by product slug.
+     *
+     * @return array<string, int>|null
+     */
+    public static function formulasForSlug(?string $slug): ?array
+    {
+        return match ($slug) {
+            self::BOUQUET_SLUG => self::BOUQUET_FORMULAS,
+            Product::MONTHLY_SUBSCRIPTION_SLUG => self::MONTHLY_FORMULAS,
+            default => null,
+        };
+    }
 
     private const HEADERS = ['Order', 'Customer', 'Phone', 'City', 'Status', 'Item', 'Quantity', 'Bottles', 'Pack'];
 
@@ -304,13 +333,52 @@ class PackingReport
 
     private function packNote(OrderItem $item): string
     {
-        if (! $this->isBouquet($item)) {
+        $custom = $this->customBottles($item);
+
+        if ($custom !== null) {
+            return collect($custom)
+                ->map(fn (int $count, string $formula): string => $count.' × '.$formula)
+                ->implode(', ');
+        }
+
+        $formulas = self::formulasForSlug($item->product_slug);
+
+        if ($formulas === null) {
             return $item->quantity.' × '.$this->itemLabel($item);
         }
 
-        return collect(self::BOUQUET_FORMULAS)
+        return collect($formulas)
             ->map(fn (int $each, string $formula): string => ($each * $item->quantity).' × '.$formula)
             ->implode(', ');
+    }
+
+    /**
+     * @return array<string, int>|null
+     */
+    private function customBottles(OrderItem $item): ?array
+    {
+        if (! is_array($item->pack_contents) || $item->pack_contents === []) {
+            return null;
+        }
+
+        $bottles = [];
+
+        foreach ($item->pack_contents as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $name = trim((string) ($row['name'] ?? ''));
+            $each = (int) ($row['quantity'] ?? 0);
+
+            if ($name === '' || $each < 1) {
+                continue;
+            }
+
+            $bottles[$name] = ($bottles[$name] ?? 0) + ($each * $item->quantity);
+        }
+
+        return $bottles === [] ? null : $bottles;
     }
 
     /**
@@ -318,21 +386,24 @@ class PackingReport
      */
     private function bottles(OrderItem $item): array
     {
-        if (! $this->isBouquet($item)) {
+        $custom = $this->customBottles($item);
+
+        if ($custom !== null) {
+            return $custom;
+        }
+
+        $formulas = self::formulasForSlug($item->product_slug);
+
+        if ($formulas === null) {
             return [$item->product_name => $item->quantity];
         }
 
         $bottles = [];
 
-        foreach (self::BOUQUET_FORMULAS as $formula => $each) {
+        foreach ($formulas as $formula => $each) {
             $bottles[$formula] = $each * $item->quantity;
         }
 
         return $bottles;
-    }
-
-    private function isBouquet(OrderItem $item): bool
-    {
-        return $item->product_slug === self::BOUQUET_SLUG;
     }
 }

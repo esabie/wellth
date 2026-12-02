@@ -46,7 +46,7 @@ class OrderShippedCustomerNotification extends Notification implements ShouldQue
         }
 
         foreach ($order->items as $item) {
-            $mail->line(sprintf('%s × %d', $item->product_name, $item->quantity));
+            $mail->line($item->namedQuantity());
         }
 
         return $mail

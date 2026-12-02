@@ -76,6 +76,36 @@ class ProductSeeder extends Seeder
 
         $bouquet->save();
 
+        $monthly = Product::query()->firstOrNew(['slug' => Product::MONTHLY_SUBSCRIPTION_SLUG]);
+
+        $monthly->fill([
+            'category_id' => $bundles->id,
+            'name' => 'Wellth Monthly',
+            'sku' => 'WL-MONTHLY',
+            'short_description' => 'A month of shots ~ 30 bottles, mixed and ready, with no choosing required.',
+            'description' => 'Thirty bottles for the month ahead: five of each Wellth formula. Ginja, Glow Getter, Ruby Rush, Crave Control, Belly Reset, and ABC — mixed, packed, and ready for your daily ritual.',
+            'bottle_size' => '30 × 60ml',
+            'pack_units' => 30,
+            'taste' => null,
+            'ritual' => 'One shot a day. Let the mix carry you through the month.',
+            'highlights' => [
+                '5 × every Wellth formula',
+                '30 bottles for the month',
+            ],
+            'ingredients' => null,
+            'price' => 575.00,
+            'compare_at_price' => null,
+            'stock_quantity' => $monthly->exists ? $monthly->stock_quantity : 40,
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+
+        if (blank($monthly->image_path)) {
+            $monthly->image_path = '/images/formulas/wellth-monthly-sets.jpg';
+        }
+
+        $monthly->save();
+
         Product::query()->updateOrCreate(
             ['slug' => 'cloudy-carrot'],
             [
@@ -145,7 +175,7 @@ class ProductSeeder extends Seeder
         $tigernut->save();
 
         Product::query()
-            ->whereNotIn('slug', $formulaSlugs->push('weekly-shot-pack', 'cloudy-carrot', 'tigernut-drink', 'abc')->all())
+            ->whereNotIn('slug', $formulaSlugs->push('weekly-shot-pack', Product::MONTHLY_SUBSCRIPTION_SLUG, 'cloudy-carrot', 'tigernut-drink', 'abc')->all())
             ->update(['is_active' => false]);
     }
 }

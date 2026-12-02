@@ -30,6 +30,10 @@ function lineKey(item) {
 function optionPayload(item) {
     const payload = {};
 
+    if (item?.key) {
+        payload.line = item.key;
+    }
+
     if (item?.lactose_intolerant !== null && item?.lactose_intolerant !== undefined) {
         payload.lactose_intolerant = item.lactose_intolerant;
     }

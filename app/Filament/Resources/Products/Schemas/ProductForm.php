@@ -59,7 +59,8 @@ class ProductForm
                             ->directory('products')
                             ->disk('public')
                             ->visibility('public')
-                            ->imageEditor(),
+                            ->imageEditor()
+                            ->fetchFileInformation(fn (FileUpload $component): bool => ! self::usesBundledImage($component->getRecord())),
                         TextInput::make('stock_quantity')
                             ->label('Stock')
                             ->numeric()
@@ -87,7 +88,7 @@ class ProductForm
                             ->placeholder('e.g. 60ml'),
                         TextInput::make('pack_units')
                             ->label('Bottles per pack')
-                            ->helperText('Used for the minimum order count. Single shots stay at 1; a 10-bottle bouquet is 10.')
+                            ->helperText('Used for the minimum order count. Single shots stay at 1; a 10-bottle bouquet is 10; a 30-bottle monthly pack is 30.')
                             ->numeric()
                             ->integer()
                             ->minValue(1)
@@ -166,5 +167,25 @@ class ProductForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * Catalog images live under public/images, outside the upload disk.
+     */
+    private static function usesBundledImage(mixed $record): bool
+    {
+        if (! $record instanceof Product) {
+            return false;
+        }
+
+        $path = $record->image_path;
+
+        if (! is_string($path) || $path === '') {
+            return false;
+        }
+
+        return str_starts_with($path, '/')
+            || str_starts_with($path, 'http://')
+            || str_starts_with($path, 'https://');
     }
 }

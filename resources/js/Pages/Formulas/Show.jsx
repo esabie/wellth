@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { productRequiresGingerChoice, useGingerChoice } from '../../Components/GingerChoiceModal';
 import { productRequiresLactoseChoice, useLactoseChoice } from '../../Components/LactoseChoiceModal';
@@ -13,15 +13,70 @@ function formatMoney(value) {
     }).format(Number(value));
 }
 
+function standardPackLine(items) {
+    if (!items?.length) {
+        return '5 of each shot';
+    }
+
+    const names = items.map((item) => item.name);
+    const quantity = Number(items[0].quantity);
+    const sameQuantity = items.every((item) => Number(item.quantity) === quantity);
+
+    if (!sameQuantity || names.length === 1) {
+        return items.map((item) => `${item.name} × ${item.quantity}`).join(', ');
+    }
+
+    if (names.length === 2) {
+        return `${quantity} each of ${names[0]} and ${names[1]}`;
+    }
+
+    return `${quantity} each of ${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+}
+
 export default function Show({ formula }) {
+    const { errors } = usePage().props;
     const [adding, setAdding] = useState(false);
+    const [packType, setPackType] = useState(null);
+    const [shotQuantities, setShotQuantities] = useState({});
     const needsLactose = productRequiresLactoseChoice(formula.slug);
     const needsGinger = productRequiresGingerChoice(formula.slug);
+    const choosesPack = Boolean(formula.chooses_pack);
+    const shots = formula.shots ?? [];
+    const standardPack = formula.standard_pack ?? [];
+    const packSize = Number(formula.pack_units ?? 1);
+    const chosenCount = shots.reduce((sum, shot) => sum + (Number(shotQuantities[shot.id]) || 0), 0);
+    const packChosen = packType === 'standard' || (packType === 'custom' && chosenCount === packSize);
+    const customReady = !choosesPack || packChosen;
+    const packError = Array.isArray(errors?.pack) ? errors.pack[0] : errors?.pack;
+
+    const setShotQuantity = (shotId, next) => {
+        setShotQuantities((current) => {
+            const others = shots.reduce((sum, shot) => {
+                if (shot.id === shotId) {
+                    return sum;
+                }
+
+                return sum + (Number(current[shot.id]) || 0);
+            }, 0);
+            const capped = Math.max(0, Math.min(next, Math.max(0, packSize - others)));
+
+            return { ...current, [shotId]: capped };
+        });
+    };
 
     const postToCart = ({ lactoseIntolerant, withGinger } = {}) => {
-        if (!formula.product_id || isComingSoon(formula.tags)) {
+        if (!formula.product_id || isComingSoon(formula.tags) || !customReady) {
             return;
         }
+
+        const pack = choosesPack && packType === 'custom'
+            ? shots
+                .map((shot) => ({
+                    product_id: shot.id,
+                    quantity: Number(shotQuantities[shot.id]) || 0,
+                }))
+                .filter((row) => row.quantity > 0)
+            : null;
 
         setAdding(true);
         router.post(
@@ -33,9 +88,11 @@ export default function Show({ formula }) {
                     ? {}
                     : { lactose_intolerant: lactoseIntolerant }),
                 ...(withGinger === null || withGinger === undefined ? {} : { with_ginger: withGinger }),
+                ...(pack ? { pack } : {}),
             },
             {
                 ...cartMutationOptions,
+                only: ['cart', 'flash', 'errors'],
                 onFinish: () => setAdding(false),
             },
         );
@@ -66,7 +123,18 @@ export default function Show({ formula }) {
     };
 
     const comingSoon = isComingSoon(formula.tags);
-    const canAdd = Boolean(formula.product_id) && !comingSoon;
+    const canAdd = Boolean(formula.product_id) && !comingSoon && customReady;
+    const addLabel = comingSoon
+        ? 'Coming soon'
+        : adding
+            ? 'Adding…'
+            : choosesPack && packType === null
+                ? 'Choose a pack'
+                : choosesPack && packType === 'custom' && chosenCount !== packSize
+                    ? `${chosenCount} of ${packSize}`
+                    : 'Add to Cart';
+    const packUnits = Number(formula.pack_units ?? 1);
+    const isPack = packUnits > 1;
 
     return (
         <ShopLayout>
@@ -99,7 +167,9 @@ export default function Show({ formula }) {
                                     {formatMoney(formula.price)}
                                 </span>
                                 <span className="text-sm text-ink/50">
-                                    per bottle{formula.bottle_size ? ` · ${formula.bottle_size}` : ''}
+                                    {isPack
+                                        ? formula.bottle_size || `${packUnits} bottles`
+                                        : `per bottle${formula.bottle_size ? ` · ${formula.bottle_size}` : ''}`}
                                 </span>
                             </p>
 
@@ -160,6 +230,116 @@ export default function Show({ formula }) {
                             </dl>
                         )}
 
+                        {choosesPack && (
+                            <div className="border-t border-forest/12 pt-7">
+                                <p className="text-[11px] font-bold tracking-[0.16em] text-forest/45 uppercase">
+                                   Select A pack
+                                </p>
+                                <div className="mt-4 grid gap-3">
+                                    <button
+                                        type="button"
+                                        aria-pressed={packType === 'standard'}
+                                        onClick={() => setPackType('standard')}
+                                        className={`w-full rounded-2xl px-4 py-3 text-left transition ${
+                                            packType === 'standard'
+                                                ? 'bg-ink text-white'
+                                                : 'bg-white text-forest ring-1 ring-forest/10 hover:ring-forest/25'
+                                        }`}
+                                    >
+                                        <span className="block text-sm font-bold">Standard pack</span>
+                                        <span className="mt-1 block text-xs leading-relaxed font-medium opacity-70">
+                                            {standardPackLine(standardPack)}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-pressed={packType === 'custom'}
+                                        onClick={() => setPackType('custom')}
+                                        className={`w-full rounded-2xl px-4 py-3 text-left transition ${
+                                            packType === 'custom'
+                                                ? 'bg-ink text-white'
+                                                : 'bg-white text-forest ring-1 ring-forest/10 hover:ring-forest/25'
+                                        }`}
+                                    >
+                                        <span className="block text-sm font-bold">Custom pack</span>
+                                        <span className="mt-1 block text-xs leading-snug font-medium opacity-70">
+                                            Choose any {packSize} shots
+                                        </span>
+                                    </button>
+                                </div>
+
+                                {packType === 'custom' && (
+                                    <div className="mt-4">
+                                        <p className="text-sm font-semibold text-forest">
+                                            {chosenCount} of {packSize} bottles
+                                        </p>
+                                        {shots.length === 0 ? (
+                                            <p className="mt-3 text-sm text-ink/60">
+                                                No shots are available to customize right now.
+                                            </p>
+                                        ) : (
+                                            <ul className="mt-3 divide-y divide-forest/10 overflow-hidden rounded-2xl border border-forest/12 bg-white">
+                                                {shots.map((shot) => {
+                                                    const quantity = Number(shotQuantities[shot.id]) || 0;
+
+                                                    return (
+                                                        <li key={shot.id} className="flex items-center gap-3 px-3 py-2.5">
+                                                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#ebe6dc]">
+                                                                {shot.image ? (
+                                                                    <img
+                                                                        src={shot.image}
+                                                                        alt=""
+                                                                        className="h-full w-full object-cover"
+                                                                    />
+                                                                ) : null}
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <p className="truncate text-sm font-bold text-forest">
+                                                                    {shot.name}
+                                                                </p>
+                                                                {shot.short_description && (
+                                                                    <p className="truncate text-xs text-ink/50">
+                                                                        {shot.short_description}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShotQuantity(shot.id, quantity - 1)}
+                                                                    disabled={quantity === 0}
+                                                                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-forest/15 text-base font-bold text-forest transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    aria-label={`Remove one ${shot.name}`}
+                                                                >
+                                                                    −
+                                                                </button>
+                                                                <span className="w-6 text-center text-sm font-bold text-forest">
+                                                                    {quantity}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShotQuantity(shot.id, quantity + 1)}
+                                                                    disabled={chosenCount >= packSize}
+                                                                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-forest/15 text-base font-bold text-forest transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    aria-label={`Add one ${shot.name}`}
+                                                                >
+                                                                    +
+                                                                </button>
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+
+                                {packError && (
+                                    <p className="mt-3 text-sm font-semibold text-punch">{packError}</p>
+                                )}
+                            </div>
+                        )}
+
                         <div className="hidden border-t border-forest/12 pt-7 lg:block">
                             <button
                                 type="button"
@@ -180,7 +360,7 @@ export default function Show({ formula }) {
                                     <path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" />
                                     <path d="M9 7V5.8A3 3 0 0 1 12 2.8 3 3 0 0 1 15 5.8V7" />
                                 </svg>
-                                <span>{comingSoon ? 'Coming soon' : adding ? 'Adding…' : 'Add to Cart'}</span>
+                                <span>{addLabel}</span>
                             </button>
 
                             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink/55">
@@ -239,7 +419,7 @@ export default function Show({ formula }) {
                         disabled={adding || !canAdd}
                         className="min-h-12 shrink-0 cursor-pointer rounded-full bg-ink px-5 py-3 text-sm font-bold text-white transition hover:bg-leaf-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {comingSoon ? 'Coming soon' : adding ? 'Adding…' : 'Add to Cart'}
+                        {addLabel}
                     </button>
                 </div>
             </div>

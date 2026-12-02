@@ -22,6 +22,11 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('product_name')
                     ->label('Product')
                     ->searchable(),
+                TextColumn::make('pack_contents')
+                    ->label('Pack')
+                    ->getStateUsing(fn (OrderItem $record): ?string => $record->packLabel())
+                    ->placeholder('—')
+                    ->wrap(),
                 TextColumn::make('blend')
                     ->label('Blend')
                     ->getStateUsing(function (OrderItem $record): ?string {

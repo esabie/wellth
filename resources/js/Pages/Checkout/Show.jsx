@@ -330,7 +330,7 @@ export default function Show({
 
                                     <ul className="mt-5 space-y-4">
                                         {items.map((item) => (
-                                            <li key={item.product.id} className="flex gap-3">
+                                            <li key={item.key ?? item.product.id} className="flex gap-3">
                                                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#f3f1ec]">
                                                     {item.product.image ? (
                                                         <img
@@ -355,6 +355,11 @@ export default function Show({
                                                             <p className="mt-0.5 text-[11px] font-semibold tracking-wide text-ink/40 uppercase">
                                                                 Brand: {app?.name ?? 'Wellth'}
                                                             </p>
+                                                            {item.pack_label && (
+                                                                <p className="mt-1 text-xs leading-snug text-forest">
+                                                                    {item.pack_label}
+                                                                </p>
+                                                            )}
                                                             <p className="mt-1 text-xs text-ink/50">
                                                                 Qty {item.quantity}
                                                             </p>

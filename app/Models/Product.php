@@ -45,6 +45,8 @@ class Product extends Model
 
     public const TIGERNUT_SLUG = 'tigernut-drink';
 
+    public const MONTHLY_SUBSCRIPTION_SLUG = 'monthly-shot-pack';
+
     /**
      * @return array<string, string>
      */
@@ -83,6 +85,28 @@ class Product extends Model
     public function requiresGingerChoice(): bool
     {
         return $this->slug === self::TIGERNUT_SLUG;
+    }
+
+    public function showsViewProductButton(): bool
+    {
+        return $this->slug === self::MONTHLY_SUBSCRIPTION_SLUG;
+    }
+
+    public function isMixedPack(): bool
+    {
+        return in_array($this->slug, [
+            'weekly-shot-pack',
+            self::MONTHLY_SUBSCRIPTION_SLUG,
+        ], true);
+    }
+
+    public function isSelectableShot(): bool
+    {
+        if (! $this->is_active || $this->isMixedPack() || $this->isComingSoon()) {
+            return false;
+        }
+
+        return ! $this->isDrink();
     }
 
     public function stockColumn(?bool $withGinger): string

@@ -89,6 +89,9 @@ export default function Confirmation({ order }) {
                             <li key={`${item.product_name}-${item.quantity}`} className="flex justify-between gap-4 py-3">
                                 <div>
                                     <p className="font-semibold text-ink">{item.product_name}</p>
+                                    {item.pack_label && (
+                                        <p className="mt-1 text-xs leading-snug text-forest">{item.pack_label}</p>
+                                    )}
                                     <p className="text-xs text-ink/50">Qty {item.quantity}</p>
                                 </div>
                                 <p className="text-sm font-bold text-ink">{formatMoney(item.line_total)}</p>

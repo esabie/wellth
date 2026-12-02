@@ -31,6 +31,9 @@ test('formula products render the rich detail page from the shop route', functio
             ->where('formula.ingredients.2.name', 'Celery')
             ->where('formula.product_id', $product->id)
             ->where('formula.price', '50.00')
+            ->where('formula.chooses_pack', false)
+            ->has('formula.shots', 0)
+            ->has('formula.standard_pack', 0)
         );
 });
 

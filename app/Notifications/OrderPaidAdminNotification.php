@@ -48,7 +48,7 @@ class OrderPaidAdminNotification extends Notification implements ShouldQueue
             ]))));
 
         foreach ($order->items as $item) {
-            $mail->line(sprintf('%s × %d', $item->product_name, $item->quantity));
+            $mail->line($item->namedQuantity());
         }
 
         return $mail

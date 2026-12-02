@@ -8,7 +8,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Session;
 
 /**
- * @phpstan-type CartLine array{product_id: int, quantity: int, lactose_intolerant: bool|null, with_ginger: bool|null}
+ * @phpstan-type PackSelection list<array{product_id: int, name: string, slug: string, quantity: int}>
+ * @phpstan-type CartLine array{product_id: int, quantity: int, lactose_intolerant: bool|null, with_ginger: bool|null, pack: PackSelection|null}
  * @phpstan-type CartSummaryItem array{
  *     key: string,
  *     product: array{
@@ -27,7 +28,8 @@ use Illuminate\Support\Facades\Session;
  *     lactose_label: string|null,
  *     with_ginger: bool|null,
  *     ginger_label: string|null,
- *     option_label: string|null
+ *     option_label: string|null,
+ *     pack_label: string|null
  * }
  */
 class Cart
@@ -43,7 +45,7 @@ class Cart
     {
         $this->forgetIfExpired();
 
-        /** @var array<int|string, array{product_id?: int, quantity?: int, lactose_intolerant?: bool|null, with_ginger?: bool|null}> $raw */
+        /** @var array<int|string, array{product_id?: int, quantity?: int, lactose_intolerant?: bool|null, with_ginger?: bool|null, pack?: PackSelection|null}> $raw */
         $raw = Session::get(self::SESSION_KEY, []);
 
         $items = [];
@@ -60,13 +62,15 @@ class Cart
             $withGinger = array_key_exists('with_ginger', $item)
                 ? (is_null($item['with_ginger']) ? null : (bool) $item['with_ginger'])
                 : null;
-            $key = $this->lineKey($productId, $lactose, $withGinger);
+            $pack = $this->storedPack($item['pack'] ?? null);
+            $key = $this->lineKey($productId, $lactose, $withGinger, $pack);
 
             $items[$key] = [
                 'product_id' => $productId,
                 'quantity' => (int) $item['quantity'],
                 'lactose_intolerant' => $lactose,
                 'with_ginger' => $withGinger,
+                'pack' => $pack,
             ];
         }
 
@@ -168,20 +172,28 @@ class Cart
         return max(0, $this->minimumOrderQuantity() - $this->countTowardMinimum());
     }
 
-    public function lineKey(int $productId, ?bool $lactoseIntolerant = null, ?bool $withGinger = null): string
+    /**
+     * @param  PackSelection|null  $pack
+     */
+    public function lineKey(int $productId, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null): string
     {
         if ($lactoseIntolerant !== null) {
-            return $productId.':'.($lactoseIntolerant ? '1' : '0');
+            $key = $productId.':'.($lactoseIntolerant ? '1' : '0');
+        } elseif ($withGinger !== null) {
+            $key = $productId.':g:'.($withGinger ? '1' : '0');
+        } else {
+            $key = (string) $productId;
         }
 
-        if ($withGinger !== null) {
-            return $productId.':g:'.($withGinger ? '1' : '0');
-        }
+        $fingerprint = $this->packFingerprint($pack);
 
-        return (string) $productId;
+        return $fingerprint === '' ? $key : $key.':pack:'.$fingerprint;
     }
 
-    public function add(Product $product, int $quantity = 1, ?bool $lactoseIntolerant = null, ?bool $withGinger = null): void
+    /**
+     * @param  PackSelection|null  $pack
+     */
+    public function add(Product $product, int $quantity = 1, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null): void
     {
         if ($product->requiresLactoseChoice() && $lactoseIntolerant === null) {
             throw new \InvalidArgumentException('Choose a milk option for Cloudy Carrot.');
@@ -199,8 +211,12 @@ class Cart
             $withGinger = null;
         }
 
+        if ($product->slug !== Product::MONTHLY_SUBSCRIPTION_SLUG) {
+            $pack = null;
+        }
+
         $items = $this->items();
-        $key = $this->lineKey($product->id, $lactoseIntolerant, $withGinger);
+        $key = $this->lineKey($product->id, $lactoseIntolerant, $withGinger, $pack);
 
         if (isset($items[$key])) {
             $items[$key]['quantity'] += $quantity;
@@ -210,6 +226,7 @@ class Cart
                 'quantity' => $quantity,
                 'lactose_intolerant' => $lactoseIntolerant,
                 'with_ginger' => $withGinger,
+                'pack' => $pack,
             ];
         }
 
@@ -261,6 +278,30 @@ class Cart
         $this->store($items);
     }
 
+    public function updateByKey(string $key, int $quantity): void
+    {
+        $items = $this->items();
+
+        if (! isset($items[$key])) {
+            return;
+        }
+
+        if ($quantity <= 0) {
+            unset($items[$key]);
+        } else {
+            $items[$key]['quantity'] = $quantity;
+        }
+
+        $this->store($items);
+    }
+
+    public function removeByKey(string $key): void
+    {
+        $items = $this->items();
+        unset($items[$key]);
+        $this->store($items);
+    }
+
     public function clear(): void
     {
         Session::forget(self::SESSION_KEY);
@@ -273,7 +314,7 @@ class Cart
     }
 
     /**
-     * @return Collection<int, array{key: string, product: Product, quantity: int, line_total: string, lactose_intolerant: bool|null, lactose_label: string|null, with_ginger: bool|null, ginger_label: string|null, option_label: string|null}>
+     * @return Collection<int, array{key: string, product: Product, quantity: int, line_total: string, lactose_intolerant: bool|null, lactose_label: string|null, with_ginger: bool|null, ginger_label: string|null, option_label: string|null, pack: PackSelection|null, pack_label: string|null}>
      */
     public function detailedItems(): Collection
     {
@@ -302,6 +343,7 @@ class Cart
                 $withGinger = $item['with_ginger'];
                 $lactoseLabel = $this->lactoseLabel($lactose);
                 $gingerLabel = $this->gingerLabel($withGinger);
+                $pack = $item['pack'] ?? null;
 
                 return [
                     'key' => $key,
@@ -313,6 +355,8 @@ class Cart
                     'with_ginger' => $withGinger,
                     'ginger_label' => $gingerLabel,
                     'option_label' => $lactoseLabel ?? $gingerLabel,
+                    'pack' => $pack,
+                    'pack_label' => app(MonthlyPack::class)->label($pack),
                 ];
             })
             ->values();
@@ -373,6 +417,7 @@ class Cart
                         'with_ginger' => $item['with_ginger'],
                         'ginger_label' => $item['ginger_label'],
                         'option_label' => $item['option_label'],
+                        'pack_label' => $item['pack_label'],
                     ];
                 })
                 ->all(),
@@ -400,6 +445,58 @@ class Cart
     public function optionLabel(?bool $lactoseIntolerant = null, ?bool $withGinger = null): ?string
     {
         return $this->lactoseLabel($lactoseIntolerant) ?? $this->gingerLabel($withGinger);
+    }
+
+    /**
+     * @return PackSelection|null
+     */
+    private function storedPack(mixed $pack): ?array
+    {
+        if (! is_array($pack) || $pack === []) {
+            return null;
+        }
+
+        $rows = [];
+
+        foreach ($pack as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $productId = (int) ($row['product_id'] ?? 0);
+            $quantity = (int) ($row['quantity'] ?? 0);
+            $name = trim((string) ($row['name'] ?? ''));
+
+            if ($productId < 1 || $quantity < 1 || $name === '') {
+                continue;
+            }
+
+            $rows[] = [
+                'product_id' => $productId,
+                'name' => $name,
+                'slug' => (string) ($row['slug'] ?? ''),
+                'quantity' => $quantity,
+            ];
+        }
+
+        return $rows === [] ? null : $rows;
+    }
+
+    /**
+     * @param  PackSelection|null  $pack
+     */
+    private function packFingerprint(?array $pack): string
+    {
+        if ($pack === null || $pack === []) {
+            return '';
+        }
+
+        $parts = collect($pack)
+            ->map(fn (array $row): string => ((int) $row['product_id']).':'.((int) $row['quantity']))
+            ->sort()
+            ->implode('|');
+
+        return substr(hash('sha256', $parts), 0, 16);
     }
 
     /**

@@ -31,6 +31,31 @@ test('product seeder fills story fields from the formula catalog', function () {
     }
 });
 
+test('product seeder adds the monthly subscription pack', function () {
+    $this->seed(CategorySeeder::class);
+    $this->seed(ProductSeeder::class);
+
+    $product = Product::query()->where('slug', Product::MONTHLY_SUBSCRIPTION_SLUG)->first();
+
+    expect($product)->not->toBeNull()
+        ->and($product->is_active)->toBeTrue()
+        ->and($product->name)->toBe('Wellth Monthly')
+        ->and($product->pack_units)->toBe(30)
+        ->and($product->bottle_size)->toBe('30 × 60ml')
+        ->and($product->price)->toBe('575.00')
+        ->and($product->category->slug)->toBe('bundles')
+        ->and($product->showsViewProductButton())->toBeTrue();
+
+    $this->get(route('shop.show', $product))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Formulas/Show')
+            ->where('formula.name', 'Wellth Monthly')
+            ->where('formula.pack_units', 30)
+            ->where('formula.product_id', $product->id)
+        );
+});
+
 test('product seeder keeps cloudy carrot on the shop', function () {
     $this->seed(CategorySeeder::class);
     $this->seed(ProductSeeder::class);

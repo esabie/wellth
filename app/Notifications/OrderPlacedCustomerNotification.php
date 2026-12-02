@@ -46,9 +46,8 @@ class OrderPlacedCustomerNotification extends Notification implements ShouldQueu
 
         foreach ($order->items as $item) {
             $mail->line(sprintf(
-                '%s × %d — %s %s',
-                $item->product_name,
-                $item->quantity,
+                '%s — %s %s',
+                $item->namedQuantity(),
                 $currency,
                 number_format((float) $item->line_total, 2),
             ));

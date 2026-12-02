@@ -10,7 +10,7 @@ class OrderFeedbackChoices
 {
     /**
      * Blends the customer can pick as a favourite for this order.
-     * Bouquet packs expand into the individual formulas inside them.
+     * Mixed packs expand into the individual formulas inside them.
      *
      * @return list<array{id: int, name: string, image: string|null, from_bouquet: bool}>
      */
@@ -27,7 +27,13 @@ class OrderFeedbackChoices
 
             $slug = $item->product_slug ?: $item->product?->slug;
 
-            if ($slug === PackingReport::BOUQUET_SLUG) {
+            if ($slug === Product::MONTHLY_SUBSCRIPTION_SLUG && is_array($item->pack_contents) && $item->pack_contents !== []) {
+                $choices = $choices->merge($this->choicesFromPack($item->pack_contents));
+
+                continue;
+            }
+
+            if (PackingReport::formulasForSlug($slug) !== null) {
                 $choices = $choices->merge($this->bouquetBlends());
 
                 continue;
@@ -68,6 +74,40 @@ class OrderFeedbackChoices
         return collect(PackingReport::BOUQUET_PRODUCT_SLUGS)
             ->map(function (string $slug) use ($products): ?array {
                 $product = $products->get($slug);
+
+                if ($product === null) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $product->id,
+                    'name' => $product->name,
+                    'image' => $product->imageUrl(),
+                    'from_bouquet' => true,
+                ];
+            })
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * @param  list<array{product_id?: int, quantity?: int}>  $contents
+     * @return Collection<int, array{id: int, name: string, image: string|null, from_bouquet: bool}>
+     */
+    private function choicesFromPack(array $contents): Collection
+    {
+        $ids = collect($contents)
+            ->filter(fn (mixed $row): bool => is_array($row) && (int) ($row['quantity'] ?? 0) > 0)
+            ->map(fn (array $row): int => (int) ($row['product_id'] ?? 0))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $products = Product::query()->whereIn('id', $ids)->get()->keyBy('id');
+
+        return $ids
+            ->map(function (int $id) use ($products): ?array {
+                $product = $products->get($id);
 
                 if ($product === null) {
                     return null;

@@ -7,6 +7,7 @@ use App\Filament\Widgets\ShopStatsOverview;
 use App\Models\LoyaltyWallet;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\User;
 use App\Support\PackingReport;
 use App\Support\PhoneNumber;
@@ -257,6 +258,43 @@ test('the packing list download breaks paid orders down by formula', function ()
         ->and($flat)->not->toContain('WLPACK002')
         ->and($flat)->not->toContain('WLPACK003')
         ->and($flat)->not->toContain('Yaw Mensah');
+});
+
+test('a monthly subscription counts thirty bottles on the packing list', function () {
+    $this->travelTo(Carbon::parse('2026-10-14 15:00:00'));
+
+    $order = Order::factory()->paid()->create([
+        'uuid' => 'WLPACK030',
+        'customer_name' => 'Ama Mensah',
+        'customer_phone' => '0244111222',
+        'shipping_city' => 'Accra',
+        'paid_at' => now(),
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_name' => 'Wellth Monthly',
+        'product_slug' => Product::MONTHLY_SUBSCRIPTION_SLUG,
+        'quantity' => 1,
+    ]);
+
+    $response = Livewire::test(ShopStatsOverview::class)
+        ->instance()
+        ->downloadPackingReport(app(PackingReport::class));
+
+    ob_start();
+    $response->sendContent();
+    $xlsx = ob_get_clean();
+
+    $temp = tempnam(sys_get_temp_dir(), 'packing-test-');
+    file_put_contents($temp, $xlsx);
+    $sheet = IOFactory::load($temp)->getActiveSheet();
+    unlink($temp);
+
+    expect($sheet->getCell('F4')->getValue())->toBe('Wellth Monthly')
+        ->and($sheet->getCell('G4')->getValue())->toBe(1)
+        ->and($sheet->getCell('H4')->getValue())->toBe(30)
+        ->and($sheet->getCell('I4')->getValue())->toContain('5 × Ginja')
+        ->and($sheet->getCell('I4')->getValue())->toContain('5 × ABC');
 });
 
 test('orders chart and latest orders widgets render', function () {

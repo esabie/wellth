@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\FormulaCatalog;
+use App\Support\MonthlyPack;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,6 +54,7 @@ class ProductController extends Controller
                 'image' => $product->imageUrl($formulas),
                 'category' => $product->category,
                 'tags' => $product->storefrontTags(),
+                'view_product' => $product->showsViewProductButton(),
             ]);
 
         return Inertia::render('Shop/Index', [
@@ -109,6 +111,7 @@ class ProductController extends Controller
                 'bottle_size' => $related->bottle_size ?: ($formulas->find($related->slug)['bottle_size'] ?? null),
                 'image' => $related->imageUrl($formulas),
                 'tags' => $related->storefrontTags(),
+                'view_product' => $related->showsViewProductButton(),
             ]);
 
         return Inertia::render('Shop/Show', [
@@ -139,6 +142,7 @@ class ProductController extends Controller
         $preferProductStory = $product->hasStoryContent();
         $highlights = $product->highlightList();
         $ingredients = $product->storefrontIngredients();
+        $choosesPack = $product->slug === Product::MONTHLY_SUBSCRIPTION_SLUG;
 
         return [
             'slug' => $product->slug,
@@ -168,6 +172,20 @@ class ProductController extends Controller
                 ? $ingredients
                 : ($formula['ingredients'] ?? $ingredients),
             'product_id' => $product->id,
+            'pack_units' => $product->pack_units,
+            'chooses_pack' => $choosesPack,
+            'standard_pack' => $choosesPack ? app(MonthlyPack::class)->standardContents() : [],
+            'shots' => $choosesPack
+                ? app(MonthlyPack::class)->shots()
+                    ->map(fn (Product $shot): array => [
+                        'id' => $shot->id,
+                        'name' => $shot->name,
+                        'slug' => $shot->slug,
+                        'image' => $shot->imageUrl($formulas),
+                        'short_description' => $shot->short_description,
+                    ])
+                    ->all()
+                : [],
             'tags' => $product->storefrontTags(),
         ];
     }

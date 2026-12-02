@@ -373,6 +373,7 @@ class CheckoutController extends Controller
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'line_total' => $item->line_total,
+                'pack_label' => $item->packLabel(),
             ]),
         ];
     }

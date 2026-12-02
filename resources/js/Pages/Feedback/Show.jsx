@@ -76,7 +76,7 @@ export default function Show({
         1: {
             title: `${order.first_name}, which blend did you love most?`,
             body: includesBouquet
-                ? 'Your bouquet includes these blends. Select the blend you loved the most.'
+                ? 'Your pack includes these blends. Select the blend you loved the most.'
                 : 'Select the blend you loved the most.',
         },
         2: {

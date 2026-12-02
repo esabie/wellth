@@ -116,27 +116,49 @@ export default function ProductCard({ product }) {
             </Link>
 
             <div className="mt-auto px-3 pt-3 pb-3 sm:px-5 sm:pt-4 sm:pb-5">
-                <button
-                    type="button"
-                    onClick={addToCart}
-                    disabled={adding || comingSoon}
-                    className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-2.5 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_-10px_rgba(31,61,42,0.55)] transition hover:bg-leaf-800 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-11 sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
-                >
-                    <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                {product.view_product ? (
+                    <Link
+                        href={`/shop/${product.slug}`}
+                        className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-2.5 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_-10px_rgba(31,61,42,0.55)] transition hover:bg-leaf-800 sm:min-h-11 sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
                     >
-                        <path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" />
-                        <path d="M9 7V5.8A3 3 0 0 1 12 2.8 3 3 0 0 1 15 5.8V7" />
-                    </svg>
-                    <span>{comingSoon ? 'Coming soon' : adding ? 'Adding…' : 'Add to Cart'}</span>
-                </button>
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                        <span>View product</span>
+                    </Link>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={addToCart}
+                        disabled={adding || comingSoon}
+                        className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-2.5 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_-10px_rgba(31,61,42,0.55)] transition hover:bg-leaf-800 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-11 sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+                    >
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" />
+                            <path d="M9 7V5.8A3 3 0 0 1 12 2.8 3 3 0 0 1 15 5.8V7" />
+                        </svg>
+                        <span>{comingSoon ? 'Coming soon' : adding ? 'Adding…' : 'Add to Cart'}</span>
+                    </button>
+                )}
             </div>
             {lactoseModal}
             {gingerModal}
