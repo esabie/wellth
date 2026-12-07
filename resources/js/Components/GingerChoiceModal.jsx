@@ -98,7 +98,7 @@ export default function GingerChoiceModal({ open, onCancel, onContinue }) {
             >
                 <p className="text-[11px] font-bold tracking-[0.16em] text-forest/55 uppercase">Tigernut Drink</p>
                 <h2 id={titleId} className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink">
-                    Choose your ginger
+                    Make a preference
                 </h2>
                 <p id={descriptionId} className="mt-3 text-sm leading-relaxed text-ink/70">
                     Tigernut Drink can be made with or without ginger. Pick your preference so we prepare your bottles
