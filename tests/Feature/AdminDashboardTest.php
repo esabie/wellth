@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Filament\Pages\PackingList;
 use App\Filament\Widgets\LatestOrders;
 use App\Filament\Widgets\OrdersChart;
 use App\Filament\Widgets\ShopStatsOverview;
@@ -213,11 +214,30 @@ test('the packing list download breaks paid orders down by formula', function ()
         'quantity' => 5,
     ]);
 
-    $component = Livewire::test(ShopStatsOverview::class)
-        ->assertSee('Packing list')
-        ->assertDontSee('By formula');
+    $afterTheRange = Order::factory()->paid()->create([
+        'uuid' => 'WLPACK004',
+        'customer_name' => 'Akua Owusu',
+        'paid_at' => Carbon::parse('2026-10-20'),
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $afterTheRange->id,
+        'product_name' => 'Glow Getter',
+        'product_slug' => 'glow-getter',
+        'quantity' => 3,
+    ]);
 
-    $response = $component->instance()->downloadPackingReport(app(PackingReport::class));
+    $component = Livewire::withQueryParams([
+        'starts_on' => '2026-10-12',
+        'ends_on' => '2026-10-14',
+    ])->test(PackingList::class)
+        ->assertSee('Ama Mensah')
+        ->assertSee('Ginja')
+        ->assertSee('Bottles to pack')
+        ->assertDontSee('Kojo Asante')
+        ->assertDontSee('Yaw Mensah')
+        ->assertDontSee('Akua Owusu');
+
+    $response = $component->instance()->mountAction('download');
 
     ob_start();
     $response->sendContent();
@@ -234,10 +254,12 @@ test('the packing list download breaks paid orders down by formula', function ()
         ->values();
 
     expect($response->headers->get('content-disposition'))
-        ->toContain('wellth-packing-week-2026-10-14.xlsx')
+        ->toContain('wellth-packing-2026-10-12-to-2026-10-14.xlsx')
         ->and($response->headers->get('content-type'))
         ->toContain('spreadsheetml.sheet')
         ->and($sheet->getCell('A1')->getValue())->toBe('WELLTH PACKING LIST')
+        ->and($sheet->getCell('A2')->getValue())->toContain('12 Oct 2026')
+        ->and($sheet->getCell('A2')->getValue())->toContain('14 Oct 2026')
         ->and($sheet->getCell('A3')->getValue())->toBe('Order')
         ->and($sheet->getCell('H3')->getValue())->toBe('Bottles')
         ->and($sheet->getCell('A4')->getValue())->toBe('WLPACK001')
@@ -257,7 +279,9 @@ test('the packing list download breaks paid orders down by formula', function ()
         ->and($flat)->not->toContain('Kojo Asante')
         ->and($flat)->not->toContain('WLPACK002')
         ->and($flat)->not->toContain('WLPACK003')
-        ->and($flat)->not->toContain('Yaw Mensah');
+        ->and($flat)->not->toContain('Yaw Mensah')
+        ->and($flat)->not->toContain('WLPACK004')
+        ->and($flat)->not->toContain('Akua Owusu');
 });
 
 test('a monthly subscription counts thirty bottles on the packing list', function () {
@@ -277,9 +301,13 @@ test('a monthly subscription counts thirty bottles on the packing list', functio
         'quantity' => 1,
     ]);
 
-    $response = Livewire::test(ShopStatsOverview::class)
-        ->instance()
-        ->downloadPackingReport(app(PackingReport::class));
+    $component = Livewire::withQueryParams([
+        'starts_on' => '2026-10-14',
+        'ends_on' => '2026-10-14',
+    ])->test(PackingList::class)
+        ->assertSee('Wellth Monthly');
+
+    $response = $component->instance()->mountAction('download');
 
     ob_start();
     $response->sendContent();

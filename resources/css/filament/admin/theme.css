@@ -272,3 +272,40 @@ body:has(.wellth-login) .fi-simple-layout {
         gap: 1.5rem;
     }
 }
+
+/* Keep the two report cards the same height, with their headers and actions lined up. */
+@media (width >= 64rem) {
+    .reports-grid > .fi-sc {
+        grid-template-rows: auto auto auto;
+    }
+
+    .reports-grid > .fi-sc > .fi-grid-col,
+    .reports-grid .fi-sc-component,
+    .reports-grid .fi-sc-section,
+    .reports-grid .fi-section,
+    .reports-grid .fi-section-header,
+    .reports-grid .fi-section-header-content,
+    .reports-grid .fi-section-header-text-ctn {
+        min-width: 0;
+    }
+
+    .reports-grid > .fi-sc > .fi-grid-col,
+    .reports-grid .fi-sc-component,
+    .reports-grid .fi-sc-section,
+    .reports-grid .fi-section {
+        display: grid;
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+        height: auto;
+    }
+
+    .reports-grid .fi-section-header-text-ctn {
+        width: auto;
+    }
+
+    .reports-grid .fi-section-content-ctn {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+    }
+}

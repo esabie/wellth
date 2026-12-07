@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -100,9 +102,104 @@ class PackingReport
     private const COLOR_GRID = 'C8C2B8';
 
     /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function between(Carbon|string $startsOn, Carbon|string $endsOn): array
+    {
+        return [
+            Carbon::parse($startsOn)->startOfDay(),
+            Carbon::parse($endsOn)->endOfDay(),
+        ];
+    }
+
+    /**
+     * Paid orders still waiting to be packed or delivered between the chosen dates.
+     *
+     * @return Builder<Order>
+     */
+    public function orders(Carbon $from, Carbon $until): Builder
+    {
+        return Order::query()
+            ->whereIn('status', [
+                OrderStatus::Paid,
+                OrderStatus::Preparing,
+                OrderStatus::Shipped,
+            ])
+            ->where('paid_at', '>=', $from)
+            ->where('paid_at', '<=', $until);
+    }
+
+    /**
+     * One row per item, in the same order as the spreadsheet.
+     *
+     * @param  Builder<Order>  $orders
+     * @return list<array{
+     *     __key: string,
+     *     order: string,
+     *     customer: string,
+     *     phone: string,
+     *     city: ?string,
+     *     status: string,
+     *     item: string,
+     *     quantity: int,
+     *     bottles: int,
+     *     pack: string,
+     *     formulas: array<string, int>
+     * }>
+     */
+    public function lines(Builder $orders): array
+    {
+        $lines = [];
+
+        $loaded = (clone $orders)->with('items')->orderBy('paid_at')->orderBy('id')->get();
+
+        foreach ($loaded as $order) {
+            foreach ($order->items as $item) {
+                $formulas = $this->bottles($item);
+
+                $lines[] = [
+                    '__key' => $order->id.'-'.$item->id,
+                    'order' => $order->uuid,
+                    'customer' => $order->customer_name,
+                    'phone' => (string) $order->customer_phone,
+                    'city' => $order->shipping_city,
+                    'status' => $order->status->getLabel(),
+                    'item' => $this->itemLabel($item),
+                    'quantity' => $item->quantity,
+                    'bottles' => array_sum($formulas),
+                    'pack' => $this->packNote($item),
+                    'formulas' => $formulas,
+                ];
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  list<array{formulas: array<string, int>}>  $lines
+     * @return array<string, int>
+     */
+    public function bottleTotals(array $lines): array
+    {
+        /** @var array<string, int> $totals */
+        $totals = [];
+
+        foreach ($lines as $line) {
+            foreach ($line['formulas'] as $formula => $count) {
+                $totals[$formula] = ($totals[$formula] ?? 0) + $count;
+            }
+        }
+
+        ksort($totals);
+
+        return $totals;
+    }
+
+    /**
      * @param  Builder<Order>  $orders
      */
-    public function xlsx(Builder $orders): string
+    public function xlsx(Builder $orders, ?Carbon $from = null, ?Carbon $until = null): string
     {
         $spreadsheet = new Spreadsheet;
         $spreadsheet->getDefaultStyle()->getFont()->setName('Arial')->setSize(11);
@@ -110,46 +207,35 @@ class PackingReport
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Packing list');
 
-        $this->writeTitle($sheet);
+        $this->writeTitle($sheet, $from, $until);
 
         $headerRow = 3;
         $sheet->fromArray(self::HEADERS, null, "A{$headerRow}");
         $this->styleHeaderRow($sheet, $headerRow);
 
-        /** @var array<string, int> $totals */
-        $totals = [];
+        $lines = $this->lines($orders);
+        $totals = $this->bottleTotals($lines);
         $row = $headerRow + 1;
 
-        $loaded = (clone $orders)->with('items')->orderBy('paid_at')->orderBy('id')->get();
+        foreach ($lines as $line) {
+            $sheet->setCellValue("A{$row}", $line['order']);
+            $sheet->setCellValue("B{$row}", $line['customer']);
+            $sheet->setCellValueExplicit("C{$row}", $line['phone'], DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$row}", $line['city']);
+            $sheet->setCellValue("E{$row}", $line['status']);
+            $sheet->setCellValue("F{$row}", $line['item']);
+            $sheet->setCellValue("G{$row}", $line['quantity']);
+            $sheet->setCellValue("H{$row}", $line['bottles']);
+            $sheet->setCellValue("I{$row}", $line['pack']);
 
-        foreach ($loaded as $order) {
-            foreach ($order->items as $item) {
-                $bottles = $this->bottles($item);
+            $this->styleDataRow($sheet, $row, $row % 2 === 0);
 
-                $sheet->setCellValue("A{$row}", $order->uuid);
-                $sheet->setCellValue("B{$row}", $order->customer_name);
-                $sheet->setCellValueExplicit("C{$row}", (string) $order->customer_phone, DataType::TYPE_STRING);
-                $sheet->setCellValue("D{$row}", $order->shipping_city);
-                $sheet->setCellValue("E{$row}", $order->status->getLabel());
-                $sheet->setCellValue("F{$row}", $this->itemLabel($item));
-                $sheet->setCellValue("G{$row}", $item->quantity);
-                $sheet->setCellValue("H{$row}", array_sum($bottles));
-                $sheet->setCellValue("I{$row}", $this->packNote($item));
-
-                $this->styleDataRow($sheet, $row, $row % 2 === 0);
-
-                foreach ($bottles as $formula => $count) {
-                    $totals[$formula] = ($totals[$formula] ?? 0) + $count;
-                }
-
-                $row++;
-            }
+            $row++;
         }
 
         $lastDataRow = $row - 1;
         $totalsStart = $row + 1;
 
-        ksort($totals);
         $this->writeTotals($sheet, $totalsStart, $totals);
 
         $this->finishSheet($sheet, $headerRow, $lastDataRow, $totalsStart, count($totals));
@@ -167,7 +253,7 @@ class PackingReport
         }
     }
 
-    private function writeTitle(Worksheet $sheet): void
+    private function writeTitle(Worksheet $sheet, ?Carbon $from, ?Carbon $until): void
     {
         $sheet->mergeCells('A1:I1');
         $sheet->setCellValue('A1', 'WELLTH PACKING LIST');
@@ -189,7 +275,11 @@ class PackingReport
         $sheet->getRowDimension(1)->setRowHeight(32);
 
         $sheet->mergeCells('A2:I2');
-        $sheet->setCellValue('A2', 'Undelivered paid orders · Generated '.now()->timezone(config('app.timezone'))->format('j M Y, g:ia'));
+        $period = ($from !== null && $until !== null)
+            ? $from->timezone(config('app.timezone'))->format('j M Y').' – '.$until->timezone(config('app.timezone'))->format('j M Y').' · '
+            : '';
+
+        $sheet->setCellValue('A2', 'Undelivered paid orders · '.$period.'Generated '.now()->timezone(config('app.timezone'))->format('j M Y, g:ia'));
         $sheet->getStyle('A2')->applyFromArray([
             'font' => [
                 'size' => 10,

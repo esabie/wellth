@@ -8,7 +8,6 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\LoyaltyWallet;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Support\PackingReport;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Widgets\StatsOverviewWidget;
@@ -17,7 +16,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Number;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ShopStatsOverview extends StatsOverviewWidget
 {
@@ -37,18 +35,6 @@ class ShopStatsOverview extends StatsOverviewWidget
 
         $this->period = $period;
         $this->cachedStats = null;
-    }
-
-    public function downloadPackingReport(PackingReport $report): StreamedResponse
-    {
-        $xlsx = $report->xlsx($this->packingOrders());
-        $filename = 'wellth-packing-'.$this->period.'-'.now()->toDateString().'.xlsx';
-
-        return response()->streamDownload(function () use ($xlsx): void {
-            echo $xlsx;
-        }, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
     }
 
     public function getSectionContentComponent(): Component
@@ -139,22 +125,6 @@ class ShopStatsOverview extends StatsOverviewWidget
             ->where('paid_at', '>=', $this->periodStart());
     }
 
-    /**
-     * Paid orders still waiting to be packed or delivered in the selected period.
-     *
-     * @return Builder<Order>
-     */
-    private function packingOrders(): Builder
-    {
-        return Order::query()
-            ->whereIn('status', [
-                OrderStatus::Paid,
-                OrderStatus::Preparing,
-                OrderStatus::Shipped,
-            ])
-            ->where('paid_at', '>=', $this->periodStart());
-    }
-
     private function periodStart(): Carbon
     {
         return match ($this->period) {
@@ -212,6 +182,6 @@ class ShopStatsOverview extends StatsOverviewWidget
         }
     }
 </style>
-HTML.'<div role="group" aria-label="Sales period" class="sales-period" style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0.5rem;">'.$buttons.'<button type="button" wire:click="downloadPackingReport" class="fi-btn fi-outlined fi-size-sm" style="white-space:nowrap;">Packing list</button></div>');
+HTML.'<div role="group" aria-label="Sales period" class="sales-period" style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0.5rem;">'.$buttons.'</div>');
     }
 }
