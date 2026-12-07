@@ -5,9 +5,7 @@ namespace App\Actions;
 use App\Enums\OrderStatus;
 use App\Enums\PointsRedeemStatus;
 use App\Models\Order;
-use App\Notifications\Channels\MnotifyChannel;
 use App\Notifications\OrderPlacedCustomerNotification;
-use App\Notifications\OrderPlacedCustomerSmsNotification;
 use App\Support\Cart;
 use App\Support\CheckoutPricing;
 use App\Support\LoyaltyPoints;
@@ -22,6 +20,8 @@ use Throwable;
 
 class CreateCheckoutOrder
 {
+    public function __construct(private LogOrderPlacedCustomerSms $paymentSms) {}
+
     /**
      * @param  array{
      *     customer_name: string,
@@ -174,36 +174,13 @@ class CreateCheckoutOrder
                 ]);
             }
 
-            if (! filled(config('services.mnotify.api_key'))) {
-                Log::warning('checkout.customer_placed_sms_skipped', [
-                    'order' => $order->uuid,
-                    'reason' => 'mnotify_not_configured',
-                ]);
-
-                return;
-            }
-
-            if (blank($order->customer_phone)) {
-                Log::warning('checkout.customer_placed_sms_skipped', [
-                    'order' => $order->uuid,
-                    'reason' => 'missing_customer_phone',
-                ]);
-
-                return;
-            }
-
-            Notification::route(MnotifyChannel::class, PhoneNumber::forSms($order->customer_phone))
-                ->notify(new OrderPlacedCustomerSmsNotification($order));
-
-            Log::info('checkout.customer_placed_sms_queued', [
-                'order' => $order->uuid,
-                'phone' => PhoneNumber::normalize((string) $order->customer_phone),
-            ]);
         } catch (Throwable $exception) {
             Log::error('checkout.customer_placed_notify_failed', [
                 'order' => $order->uuid,
                 'error' => $exception->getMessage(),
             ]);
         }
+
+        $this->paymentSms->handle($order);
     }
 }

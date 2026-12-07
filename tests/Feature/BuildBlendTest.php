@@ -12,6 +12,8 @@ use App\Support\BlendBottle;
 use App\Support\PhoneNumber;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -127,8 +129,9 @@ test('a full bottle requires a price above zero', function () {
     expect(Order::query()->count())->toBe(0);
 });
 
-test('saving a full bottle texts the customer a payment link and does not text the admin', function () {
+test('saving a full bottle logs the payment sms and does not text the customer or the admin', function () {
     Notification::fake();
+    Event::fake([MessageLogged::class]);
     config(['services.mnotify.api_key' => 'test-mnotify-key']);
 
     $this->actingAs(User::factory()->create());
@@ -173,14 +176,17 @@ test('saving a full bottle texts the customer a payment link and does not text t
         ->and($item->blend)->toHaveCount(10)
         ->and(app(BlendBottle::class)->describe($item->blend))->toBe('Ginger × 4, Pineapple × 3, Lemon × 3');
 
-    Notification::assertSentOnDemand(
+    Notification::assertNotSentTo(
+        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0244000111')),
         OrderPlacedCustomerSmsNotification::class,
-        function (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable) use ($order): bool {
-            return $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0244000111')
-                && $notification->order->is($order)
-                && in_array(MnotifyChannel::class, $channels, true)
-                && str_contains($notification->toMnotify($notifiable), route('checkout.payment', $order));
-        },
+    );
+
+    Event::assertDispatched(
+        MessageLogged::class,
+        fn (MessageLogged $event): bool => $event->level === 'info'
+            && $event->message === 'orders.customer_payment_sms_logged'
+            && ($event->context['sent'] ?? null) === false
+            && str_contains((string) ($event->context['body'] ?? ''), route('checkout.payment', $order)),
     );
 
     Notification::assertSentOnDemandTimes(OrderPlacedAdminSmsNotification::class, 0);

@@ -91,7 +91,7 @@
             <h2>Save as an order</h2>
             <p class="blend-order-note">
                 @if ($this->isFull())
-                    The bottle is full. Saving texts the customer a payment link and keeps the order pending until they pay.
+                    The bottle is full. Saving keeps the order pending until the customer pays.
                 @else
                     Add {{ \App\Support\BlendBottle::maxPours() - count($this->pours) }} more {{ \App\Support\BlendBottle::POUR_ML }}ml pours before saving.
                 @endif

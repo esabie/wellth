@@ -5,22 +5,19 @@ namespace App\Actions;
 use App\Enums\OrderStatus;
 use App\Enums\PointsRedeemStatus;
 use App\Models\Order;
-use App\Notifications\Channels\MnotifyChannel;
-use App\Notifications\OrderPlacedCustomerSmsNotification;
 use App\Support\BlendBottle;
 use App\Support\BlendIngredients;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
-use Throwable;
 
 class CreateBlendOrder
 {
     public function __construct(
         private BlendIngredients $ingredients,
         private BlendBottle $bottle,
+        private LogOrderPlacedCustomerSms $paymentSms,
     ) {}
 
     /**
@@ -97,44 +94,8 @@ class CreateBlendOrder
             'phone' => $order->customer_phone_normalized,
         ]);
 
-        $this->textPaymentLink($order);
+        $this->paymentSms->handle($order);
 
         return $order;
-    }
-
-    private function textPaymentLink(Order $order): void
-    {
-        try {
-            if (! filled(config('services.mnotify.api_key'))) {
-                Log::warning('blend.payment_sms_skipped', [
-                    'order' => $order->uuid,
-                    'reason' => 'mnotify_not_configured',
-                ]);
-
-                return;
-            }
-
-            if (blank($order->customer_phone)) {
-                Log::warning('blend.payment_sms_skipped', [
-                    'order' => $order->uuid,
-                    'reason' => 'missing_customer_phone',
-                ]);
-
-                return;
-            }
-
-            Notification::route(MnotifyChannel::class, PhoneNumber::forSms($order->customer_phone))
-                ->notify(new OrderPlacedCustomerSmsNotification($order));
-
-            Log::info('blend.payment_sms_queued', [
-                'order' => $order->uuid,
-                'phone' => $order->customer_phone_normalized,
-            ]);
-        } catch (Throwable $exception) {
-            Log::error('blend.payment_sms_failed', [
-                'order' => $order->uuid,
-                'error' => $exception->getMessage(),
-            ]);
-        }
     }
 }

@@ -23,6 +23,9 @@ use App\Support\ShopSettings;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -97,11 +100,42 @@ test('placing an order emails, texts, and databases the admin', function () {
             && in_array('mail', $channels, true),
     );
 
-    Notification::assertSentOnDemand(
+    Notification::assertNotSentTo(
+        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0555000111')),
         OrderPlacedCustomerSmsNotification::class,
-        fn (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0555000111')
-            && $notification->order->is($order)
-            && in_array(MnotifyChannel::class, $channels, true),
+    );
+});
+
+test('placing an order logs the payment proof sms without sending it', function () {
+    Notification::fake();
+    Event::fake([MessageLogged::class]);
+    Http::preventStrayRequests();
+
+    $product = Product::factory()->create(['price' => 20.00]);
+    app(Cart::class)->add($product, 10);
+
+    $order = app(CreateCheckoutOrder::class)->handle(app(Cart::class), [
+        'customer_name' => 'Ama Mensah',
+        'customer_email' => 'ama@example.com',
+        'customer_phone' => '0555000111',
+        'shipping_line1' => '12 Liberation Road',
+        'shipping_city' => 'Accra',
+        'shipping_region' => 'Greater Accra',
+    ]);
+
+    Notification::assertNotSentTo(
+        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0555000111')),
+        OrderPlacedCustomerSmsNotification::class,
+    );
+
+    Event::assertDispatched(
+        MessageLogged::class,
+        fn (MessageLogged $event): bool => $event->level === 'info'
+            && $event->message === 'orders.customer_payment_sms_logged'
+            && ($event->context['order'] ?? null) === $order->uuid
+            && ($event->context['phone'] ?? null) === PhoneNumber::forSms('0555000111')
+            && ($event->context['sent'] ?? null) === false
+            && str_contains((string) ($event->context['body'] ?? ''), route('checkout.payment', $order)),
     );
 });
 

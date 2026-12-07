@@ -44,7 +44,7 @@ enum SmsTemplate: string implements HasDescription, HasLabel
         return match ($this) {
             self::OrderPlacedAdmin => 'Sent to the admin alert phone when a customer places an order.',
             self::OrderPaidAdmin => 'Sent to the admin alert phone when a customer payment is confirmed.',
-            self::OrderPlacedCustomer => 'Sent to the customer when they place an order, before Paystack payment is completed.',
+            self::OrderPlacedCustomer => 'Logged when a customer places an order, with a link to upload payment proof. This text is no longer sent.',
             self::PaymentProofAdmin => 'Sent to the admin alert phone when legacy MoMo proof is uploaded.',
             self::OrderPaidCustomer => 'Sent to the customer when payment is confirmed (Paystack or admin). {loyalty_suffix} only fills in for first-time buyers whose next order will qualify for the second-purchase discount.',
             self::OrderShippedCustomer => 'Kept for older saved templates. Shipped orders no longer send this text.',
