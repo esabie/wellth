@@ -18,9 +18,9 @@ class PaidOrdersReport
 {
     public const ALL = 'all';
 
-    private const LAST_COLUMN = 'J';
+    private const LAST_COLUMN = 'I';
 
-    private const HEADERS = ['Order', 'Customer', 'Phone', 'Status', 'Item', 'Quantity', 'Bottles', 'Pack', 'Total', 'Paid'];
+    private const HEADERS = ['Order', 'Customer', 'Phone', 'Status', 'Item', 'Quantity', 'Bottles', 'Total', 'Paid'];
 
     public function __construct(private PackingReport $packing) {}
 
@@ -117,7 +117,6 @@ class PaidOrdersReport
      *     item: string,
      *     quantity: ?int,
      *     bottles: ?int,
-     *     pack: string,
      *     formulas: array<string, int>,
      *     total: float,
      *     paid: ?string
@@ -147,7 +146,6 @@ class PaidOrdersReport
                     'item' => '',
                     'quantity' => null,
                     'bottles' => null,
-                    'pack' => '',
                     'formulas' => [],
                 ];
 
@@ -155,10 +153,13 @@ class PaidOrdersReport
             }
 
             foreach ($order->items as $item) {
+                $details = $this->packing->itemDetails($item);
+                unset($details['pack']);
+
                 $lines[] = [
                     '__key' => $order->id.'-'.$item->id,
                     ...$orderLine,
-                    ...$this->packing->itemDetails($item),
+                    ...$details,
                 ];
             }
         }
@@ -216,9 +217,8 @@ class PaidOrdersReport
             $sheet->setCellValue("E{$row}", $line['item']);
             $sheet->setCellValue("F{$row}", $line['quantity']);
             $sheet->setCellValue("G{$row}", $line['bottles']);
-            $sheet->setCellValue("H{$row}", $line['pack']);
-            $sheet->setCellValue("I{$row}", $line['total']);
-            $sheet->setCellValue("J{$row}", $line['paid']);
+            $sheet->setCellValue("H{$row}", $line['total']);
+            $sheet->setCellValue("I{$row}", $line['paid']);
 
             $this->styleDataRow($sheet, $row, $row % 2 === 0);
             $row++;
@@ -323,7 +323,7 @@ class PaidOrdersReport
             'borders' => $this->gridBorders(),
         ]);
         $sheet->getStyle("F{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("I{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
     }
 
     private function writeTotals(Worksheet $sheet, int $row, int $count, float $total): void
@@ -418,9 +418,8 @@ class PaidOrdersReport
             'E' => 18,
             'F' => 10,
             'G' => 10,
-            'H' => 48,
-            'I' => 12,
-            'J' => 22,
+            'H' => 12,
+            'I' => 22,
         ] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
@@ -430,7 +429,7 @@ class PaidOrdersReport
         if ($lastDataRow >= $headerRow + 1) {
             $sheet->setAutoFilter('A'.$headerRow.':'.self::LAST_COLUMN.$lastDataRow);
             $sheet->getStyle('F'.($headerRow + 1).":G{$lastDataRow}")->getNumberFormat()->setFormatCode('0');
-            $sheet->getStyle('I'.($headerRow + 1).":I{$lastDataRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle('H'.($headerRow + 1).":H{$lastDataRow}")->getNumberFormat()->setFormatCode('#,##0.00');
         }
 
         $sheet->getStyle('B'.($totalsRow + 1))->getNumberFormat()->setFormatCode('#,##0.00');

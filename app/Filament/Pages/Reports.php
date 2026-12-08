@@ -107,7 +107,7 @@ class Reports extends Page
     private function paidOrdersSection(): Section
     {
         return Section::make('Paid orders')
-            ->description('Orders that have been paid, with each item, bottle count, and pack, including ones already delivered.')
+            ->description('Orders that have been paid, with each item and bottle count, including ones already delivered.')
             ->icon(Heroicon::OutlinedBanknotes)
             ->iconColor('primary')
             ->schema([

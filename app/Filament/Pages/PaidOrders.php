@@ -133,7 +133,6 @@ class PaidOrders extends Page implements HasTable
                 TextColumn::make('item')->label('Item')->wrap()->placeholder('—'),
                 TextColumn::make('quantity')->label('Quantity')->alignEnd()->placeholder('—'),
                 TextColumn::make('bottles')->label('Bottles')->alignEnd()->placeholder('—'),
-                TextColumn::make('pack')->label('Pack')->wrap()->placeholder('—'),
                 TextColumn::make('total')
                     ->label('Total')
                     ->money(config('shop.currency', 'GHS'))
