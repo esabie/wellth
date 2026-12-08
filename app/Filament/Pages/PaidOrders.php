@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\PackingReport;
 use App\Support\PaidOrdersReport;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -123,13 +124,16 @@ class PaidOrders extends Page implements HasTable
     {
         return $table
             ->records(fn (): array => $this->lines())
-            ->heading('Orders')
+            ->heading('Items')
             ->columns([
                 TextColumn::make('order')->label('Order'),
                 TextColumn::make('customer')->label('Customer'),
                 TextColumn::make('phone')->label('Phone')->placeholder('—'),
-                TextColumn::make('city')->label('City')->placeholder('—'),
                 TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('item')->label('Item')->wrap()->placeholder('—'),
+                TextColumn::make('quantity')->label('Quantity')->alignEnd()->placeholder('—'),
+                TextColumn::make('bottles')->label('Bottles')->alignEnd()->placeholder('—'),
+                TextColumn::make('pack')->label('Pack')->wrap()->placeholder('—'),
                 TextColumn::make('total')
                     ->label('Total')
                     ->money(config('shop.currency', 'GHS'))
@@ -150,6 +154,14 @@ class PaidOrders extends Page implements HasTable
                     ->schema(fn (): array => [
                         Text::make($this->summaryText()),
                     ]),
+                Section::make('Bottles')
+                    ->description('How many bottles of each formula were ordered.')
+                    ->columns([
+                        'default' => 1,
+                        'md' => 2,
+                        'xl' => 3,
+                    ])
+                    ->schema(fn (): array => $this->bottleSummary()),
                 EmbeddedTable::make(),
             ]);
     }
@@ -160,6 +172,25 @@ class PaidOrders extends Page implements HasTable
         $orders = $summary['count'] === 1 ? '1 order' : $summary['count'].' orders';
 
         return $orders.' · '.config('shop.currency', 'GHS').' '.number_format($summary['total'], 2);
+    }
+
+    /**
+     * @return list<Text>
+     */
+    private function bottleSummary(): array
+    {
+        $totals = app(PackingReport::class)->bottleTotals($this->lines());
+
+        if ($totals === []) {
+            return [
+                Text::make('No bottles in this range.'),
+            ];
+        }
+
+        return collect($totals)
+            ->map(fn (int $count, string $formula): Text => Text::make($formula.' · '.$count))
+            ->values()
+            ->all();
     }
 
     /**

@@ -6,7 +6,9 @@ use App\Filament\Pages\PaidOrders;
 use App\Filament\Pages\Reports;
 use App\Filament\Widgets\ShopStatsOverview;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
+use App\Support\PackingReport;
 use App\Support\PaidOrdersReport;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -215,6 +217,8 @@ test('the paid status filter lists only orders paid in that status and date rang
         ->assertSee('1 order')
         ->assertSee('120.00')
         ->assertSee('Download')
+        ->assertDontSee('City')
+        ->assertDontSee('Accra')
         ->assertDontSee('Yaw Mensah')
         ->assertDontSee('Kojo Asante')
         ->assertDontSee('Akosua Darko')
@@ -223,7 +227,7 @@ test('the paid status filter lists only orders paid in that status and date rang
     $response = paidOrdersDownload(OrderStatus::Paid->value, '2026-10-12', '2026-10-14');
     $sheet = paidOrdersSheet($response['xlsx']);
 
-    $flat = collect($sheet->rangeToArray('A1:G12', null, true, false, false))
+    $flat = collect($sheet->rangeToArray('A1:J12', null, true, false, false))
         ->flatten()
         ->filter(fn (mixed $value): bool => filled($value))
         ->values();
@@ -237,9 +241,10 @@ test('the paid status filter lists only orders paid in that status and date rang
         ->and($sheet->getCell('A4')->getValue())->toBe('WLPAID001')
         ->and($sheet->getCell('B4')->getValue())->toBe('Ama Mensah')
         ->and($sheet->getCell('C4')->getValue())->toBe('0244111222')
-        ->and($sheet->getCell('D4')->getValue())->toBe('Accra')
-        ->and($sheet->getCell('E4')->getValue())->toBe('Paid')
-        ->and($sheet->getCell('F4')->getValue())->toEqual(120)
+        ->and($sheet->getCell('D4')->getValue())->toBe('Paid')
+        ->and($sheet->getCell('I4')->getValue())->toEqual(120)
+        ->and($flat)->not->toContain('Accra')
+        ->and($flat)->not->toContain('City')
         ->and($sheet->getCell('A6')->getValue())->toBe('Orders')
         ->and($sheet->getCell('B6')->getValue())->toBe(1)
         ->and($sheet->getCell('B7')->getValue())->toEqual(120)
@@ -290,16 +295,77 @@ test('all paid orders includes delivered orders paid in the date range', functio
 
     $response = paidOrdersDownload(PaidOrdersReport::ALL, '2026-10-12', '2026-10-14');
     $sheet = paidOrdersSheet($response['xlsx']);
-    $flat = collect($sheet->rangeToArray('A1:G12', null, true, false, false))->flatten();
+    $flat = collect($sheet->rangeToArray('A1:J12', null, true, false, false))->flatten();
 
     expect($response['filename'])->toContain('wellth-paid-orders-all-2026-10-12-to-2026-10-14.xlsx')
         ->and($sheet->getCell('A4')->getValue())->toBe('WLPAID010')
-        ->and($sheet->getCell('E4')->getValue())->toBe('Delivered')
+        ->and($sheet->getCell('D4')->getValue())->toBe('Delivered')
         ->and($sheet->getCell('A5')->getValue())->toBe('WLPAID011')
-        ->and($sheet->getCell('E5')->getValue())->toBe('Preparing')
+        ->and($sheet->getCell('D5')->getValue())->toBe('Preparing')
         ->and($sheet->getCell('B8')->getValue())->toEqual(120)
         ->and($flat)->not->toContain('Kojo Asante')
         ->and($flat)->not->toContain('Akua Owusu');
+});
+
+test('paid orders include each item, bottle count, and pack', function () {
+    $this->travelTo(Carbon::parse('2026-10-14 15:00:00'));
+
+    $paid = Order::factory()->paid()->create([
+        'uuid' => 'WLPAID020',
+        'customer_name' => 'Ama Mensah',
+        'total' => '120.00',
+        'paid_at' => now(),
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $paid->id,
+        'product_name' => 'Ginja',
+        'product_slug' => 'ginja',
+        'quantity' => 4,
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $paid->id,
+        'product_name' => 'Wellth Bouquet',
+        'product_slug' => PackingReport::BOUQUET_SLUG,
+        'quantity' => 1,
+    ]);
+
+    Livewire::withQueryParams([
+        'status' => PaidOrdersReport::ALL,
+        'starts_on' => '2026-10-12',
+        'ends_on' => '2026-10-14',
+    ])->test(PaidOrders::class)
+        ->assertOk()
+        ->assertSee('Ginja')
+        ->assertSee('Wellth Bouquet')
+        ->assertSee('4 × Ginja')
+        ->assertSee('2 × Ginja, 2 × Glow Getter')
+        ->assertSee('Bottles')
+        ->assertSee('Ginja · 6')
+        ->assertSee('1 order')
+        ->assertSee('120.00')
+        ->assertDontSee('240.00');
+
+    $response = paidOrdersDownload(PaidOrdersReport::ALL, '2026-10-12', '2026-10-14');
+    $sheet = paidOrdersSheet($response['xlsx']);
+
+    expect($sheet->getCell('E3')->getValue())->toBe('Item')
+        ->and($sheet->getCell('G3')->getValue())->toBe('Bottles')
+        ->and($sheet->getCell('H3')->getValue())->toBe('Pack')
+        ->and($sheet->getCell('E4')->getValue())->toBe('Ginja')
+        ->and($sheet->getCell('F4')->getValue())->toBe(4)
+        ->and($sheet->getCell('G4')->getValue())->toBe(4)
+        ->and($sheet->getCell('H4')->getValue())->toBe('4 × Ginja')
+        ->and($sheet->getCell('I4')->getValue())->toEqual(120)
+        ->and($sheet->getCell('E5')->getValue())->toBe('Wellth Bouquet')
+        ->and($sheet->getCell('G5')->getValue())->toBe(12)
+        ->and($sheet->getCell('I5')->getValue())->toEqual(120)
+        ->and($sheet->getCell('A7')->getValue())->toBe('Orders')
+        ->and($sheet->getCell('B7')->getValue())->toBe(1)
+        ->and($sheet->getCell('B8')->getValue())->toEqual(120)
+        ->and($sheet->getCell('A10')->getValue())->toBe('Products')
+        ->and($sheet->getCell('B10')->getValue())->toBe('Bottles')
+        ->and($sheet->getCell('A14')->getValue())->toBe('Ginja')
+        ->and($sheet->getCell('B14')->getValue())->toBe(6);
 });
 
 test('the sales overview does not include the packing list', function () {

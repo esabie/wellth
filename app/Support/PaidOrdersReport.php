@@ -18,7 +18,11 @@ class PaidOrdersReport
 {
     public const ALL = 'all';
 
-    private const HEADERS = ['Order', 'Customer', 'Phone', 'City', 'Status', 'Total', 'Paid'];
+    private const LAST_COLUMN = 'J';
+
+    private const HEADERS = ['Order', 'Customer', 'Phone', 'Status', 'Item', 'Quantity', 'Bottles', 'Pack', 'Total', 'Paid'];
+
+    public function __construct(private PackingReport $packing) {}
 
     /** Sage from the Wellth logo mark. */
     private const COLOR_SAGE = '607850';
@@ -105,11 +109,16 @@ class PaidOrdersReport
      * @param  Builder<Order>  $orders
      * @return list<array{
      *     __key: string,
+     *     order_id: int,
      *     order: string,
      *     customer: string,
      *     phone: string,
-     *     city: ?string,
      *     status: string,
+     *     item: string,
+     *     quantity: ?int,
+     *     bottles: ?int,
+     *     pack: string,
+     *     formulas: array<string, int>,
      *     total: float,
      *     paid: ?string
      * }>
@@ -118,33 +127,62 @@ class PaidOrdersReport
     {
         $lines = [];
 
-        $loaded = (clone $orders)->orderBy('paid_at')->orderBy('id')->get();
+        $loaded = (clone $orders)->with('items')->orderBy('paid_at')->orderBy('id')->get();
 
         foreach ($loaded as $order) {
-            $lines[] = [
-                '__key' => (string) $order->id,
+            $orderLine = [
+                'order_id' => $order->id,
                 'order' => $order->uuid,
                 'customer' => $order->customer_name,
                 'phone' => (string) $order->customer_phone,
-                'city' => $order->shipping_city,
                 'status' => $order->status->getLabel(),
                 'total' => (float) $order->total,
                 'paid' => $order->paid_at?->timezone(config('app.timezone'))->format('j M Y, g:ia'),
             ];
+
+            if ($order->items->isEmpty()) {
+                $lines[] = [
+                    '__key' => (string) $order->id,
+                    ...$orderLine,
+                    'item' => '',
+                    'quantity' => null,
+                    'bottles' => null,
+                    'pack' => '',
+                    'formulas' => [],
+                ];
+
+                continue;
+            }
+
+            foreach ($order->items as $item) {
+                $lines[] = [
+                    '__key' => $order->id.'-'.$item->id,
+                    ...$orderLine,
+                    ...$this->packing->itemDetails($item),
+                ];
+            }
         }
 
         return $lines;
     }
 
     /**
-     * @param  list<array{total: float}>  $lines
+     * Order count and money total, counted once when an order has several items.
+     *
+     * @param  list<array{order_id: int, total: float}>  $lines
      * @return array{count: int, total: float}
      */
     public function summary(array $lines): array
     {
+        $orders = [];
+
+        foreach ($lines as $line) {
+            $orders[$line['order_id']] = $line['total'];
+        }
+
         return [
-            'count' => count($lines),
-            'total' => array_sum(array_column($lines, 'total')),
+            'count' => count($orders),
+            'total' => array_sum($orders),
         ];
     }
 
@@ -167,16 +205,20 @@ class PaidOrdersReport
 
         $lines = $this->lines($orders);
         $summary = $this->summary($lines);
+        $bottleTotals = $this->packing->bottleTotals($lines);
         $row = $headerRow + 1;
 
         foreach ($lines as $line) {
             $sheet->setCellValue("A{$row}", $line['order']);
             $sheet->setCellValue("B{$row}", $line['customer']);
             $sheet->setCellValueExplicit("C{$row}", $line['phone'], DataType::TYPE_STRING);
-            $sheet->setCellValue("D{$row}", $line['city']);
-            $sheet->setCellValue("E{$row}", $line['status']);
-            $sheet->setCellValue("F{$row}", $line['total']);
-            $sheet->setCellValue("G{$row}", $line['paid']);
+            $sheet->setCellValue("D{$row}", $line['status']);
+            $sheet->setCellValue("E{$row}", $line['item']);
+            $sheet->setCellValue("F{$row}", $line['quantity']);
+            $sheet->setCellValue("G{$row}", $line['bottles']);
+            $sheet->setCellValue("H{$row}", $line['pack']);
+            $sheet->setCellValue("I{$row}", $line['total']);
+            $sheet->setCellValue("J{$row}", $line['paid']);
 
             $this->styleDataRow($sheet, $row, $row % 2 === 0);
             $row++;
@@ -185,6 +227,7 @@ class PaidOrdersReport
         $lastDataRow = $row - 1;
         $totalsRow = $row + 1;
         $this->writeTotals($sheet, $totalsRow, $summary['count'], $summary['total']);
+        $this->writeBottleTotals($sheet, $totalsRow + 3, $bottleTotals);
         $this->finishSheet($sheet, $headerRow, $lastDataRow, $totalsRow);
 
         $writer = new Xlsx($spreadsheet);
@@ -202,7 +245,7 @@ class PaidOrdersReport
 
     private function writeTitle(Worksheet $sheet, string $filterLabel, Carbon $from, Carbon $until): void
     {
-        $sheet->mergeCells('A1:G1');
+        $sheet->mergeCells('A1:'.self::LAST_COLUMN.'1');
         $sheet->setCellValue('A1', 'WELLTH PAID ORDERS');
         $sheet->getStyle('A1')->applyFromArray([
             'font' => [
@@ -225,7 +268,7 @@ class PaidOrdersReport
             .' – '
             .$until->timezone(config('app.timezone'))->format('j M Y');
 
-        $sheet->mergeCells('A2:G2');
+        $sheet->mergeCells('A2:'.self::LAST_COLUMN.'2');
         $sheet->setCellValue('A2', $filterLabel.' · '.$period.' · Generated '.now()->timezone(config('app.timezone'))->format('j M Y, g:ia'));
         $sheet->getStyle('A2')->applyFromArray([
             'font' => [
@@ -246,7 +289,7 @@ class PaidOrdersReport
 
     private function styleHeaderRow(Worksheet $sheet, int $row): void
     {
-        $sheet->getStyle("A{$row}:G{$row}")->applyFromArray([
+        $sheet->getStyle("A{$row}:".self::LAST_COLUMN.$row)->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['rgb' => self::COLOR_WHITE],
@@ -266,7 +309,7 @@ class PaidOrdersReport
 
     private function styleDataRow(Worksheet $sheet, int $row, bool $zebra): void
     {
-        $sheet->getStyle("A{$row}:G{$row}")->applyFromArray([
+        $sheet->getStyle("A{$row}:".self::LAST_COLUMN.$row)->applyFromArray([
             'font' => [
                 'color' => ['rgb' => self::COLOR_INK],
             ],
@@ -279,7 +322,8 @@ class PaidOrdersReport
             ],
             'borders' => $this->gridBorders(),
         ]);
-        $sheet->getStyle("F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("F{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("I{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
     }
 
     private function writeTotals(Worksheet $sheet, int $row, int $count, float $total): void
@@ -308,6 +352,50 @@ class PaidOrdersReport
     }
 
     /**
+     * @param  array<string, int>  $totals
+     */
+    private function writeBottleTotals(Worksheet $sheet, int $startRow, array $totals): void
+    {
+        if ($totals === []) {
+            return;
+        }
+
+        $sheet->setCellValue("A{$startRow}", 'Products');
+        $sheet->setCellValue("B{$startRow}", 'Bottles');
+        $sheet->getStyle("A{$startRow}:B{$startRow}")->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => self::COLOR_WHITE],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => self::COLOR_PUNCH],
+            ],
+            'borders' => $this->gridBorders(),
+        ]);
+        $sheet->getStyle("B{$startRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $row = $startRow + 1;
+
+        foreach ($totals as $formula => $count) {
+            $sheet->setCellValue("A{$row}", $formula);
+            $sheet->setCellValue("B{$row}", $count);
+            $sheet->getStyle("A{$row}:B{$row}")->applyFromArray([
+                'font' => [
+                    'color' => ['rgb' => self::COLOR_INK],
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => $row % 2 === 0 ? self::COLOR_MIST : self::COLOR_WHITE],
+                ],
+                'borders' => $this->gridBorders(),
+            ]);
+            $sheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+    }
+
+    /**
      * @return array{allBorders: array{borderStyle: string, color: array{rgb: string}}}
      */
     private function gridBorders(): array
@@ -327,9 +415,12 @@ class PaidOrdersReport
             'B' => 20,
             'C' => 16,
             'D' => 14,
-            'E' => 14,
-            'F' => 12,
-            'G' => 22,
+            'E' => 18,
+            'F' => 10,
+            'G' => 10,
+            'H' => 48,
+            'I' => 12,
+            'J' => 22,
         ] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
@@ -337,8 +428,9 @@ class PaidOrdersReport
         $sheet->freezePane('A'.($headerRow + 1));
 
         if ($lastDataRow >= $headerRow + 1) {
-            $sheet->setAutoFilter("A{$headerRow}:G{$lastDataRow}");
-            $sheet->getStyle('F'.($headerRow + 1).":F{$lastDataRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->setAutoFilter('A'.$headerRow.':'.self::LAST_COLUMN.$lastDataRow);
+            $sheet->getStyle('F'.($headerRow + 1).":G{$lastDataRow}")->getNumberFormat()->setFormatCode('0');
+            $sheet->getStyle('I'.($headerRow + 1).":I{$lastDataRow}")->getNumberFormat()->setFormatCode('#,##0.00');
         }
 
         $sheet->getStyle('B'.($totalsRow + 1))->getNumberFormat()->setFormatCode('#,##0.00');

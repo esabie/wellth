@@ -155,8 +155,6 @@ class PackingReport
 
         foreach ($loaded as $order) {
             foreach ($order->items as $item) {
-                $formulas = $this->bottles($item);
-
                 $lines[] = [
                     '__key' => $order->id.'-'.$item->id,
                     'order' => $order->uuid,
@@ -164,16 +162,28 @@ class PackingReport
                     'phone' => (string) $order->customer_phone,
                     'city' => $order->shipping_city,
                     'status' => $order->status->getLabel(),
-                    'item' => $this->itemLabel($item),
-                    'quantity' => $item->quantity,
-                    'bottles' => array_sum($formulas),
-                    'pack' => $this->packNote($item),
-                    'formulas' => $formulas,
+                    ...$this->itemDetails($item),
                 ];
             }
         }
 
         return $lines;
+    }
+
+    /**
+     * @return array{item: string, quantity: int, bottles: int, pack: string, formulas: array<string, int>}
+     */
+    public function itemDetails(OrderItem $item): array
+    {
+        $formulas = $this->bottles($item);
+
+        return [
+            'item' => $this->itemLabel($item),
+            'quantity' => $item->quantity,
+            'bottles' => array_sum($formulas),
+            'pack' => $this->packNote($item),
+            'formulas' => $formulas,
+        ];
     }
 
     /**
