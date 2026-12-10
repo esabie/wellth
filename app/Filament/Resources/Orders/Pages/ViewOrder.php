@@ -6,9 +6,12 @@ use App\Actions\CompletePaidOrder;
 use App\Actions\MarkOrderDelivered;
 use App\Actions\MarkOrderShipped;
 use App\Actions\SendOrderFeedbackInvite;
+use App\Actions\SendWrappedLink;
 use App\Actions\StartPreparingOrder;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Models\WrappedLink;
+use App\Support\YearInReview;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
@@ -174,8 +177,61 @@ class ViewOrder extends ViewRecord
                         'feedback_invited_at',
                     ]);
                 }),
+            Action::make('sendWrappedLink')
+                ->label(fn (): string => $this->wrappedInvite()?->invited_at
+                    ? 'Resend wrapped link'
+                    : 'Send wrapped link')
+                ->icon('heroicon-o-link')
+                ->color(fn (): string => $this->wrappedInvite()?->invited_at ? 'warning' : 'gray')
+                ->requiresConfirmation()
+                ->modalHeading(fn (): string => $this->wrappedInvite()?->invited_at
+                    ? 'Resend wrapped SMS?'
+                    : 'Send wrapped SMS?')
+                ->modalDescription(function (): string {
+                    $invitedAt = $this->wrappedInvite()?->invited_at;
+
+                    if ($invitedAt !== null) {
+                        $sentAt = $invitedAt
+                            ->timezone(config('app.timezone'))
+                            ->toDayDateTimeString();
+
+                        return "This customer was already texted on {$sentAt}. Send again only if they did not receive it.";
+                    }
+
+                    return 'Texts the customer a private link to their year in review. The same link is reused if you send it again.';
+                })
+                ->visible(fn (YearInReview $review): bool => filled($this->record->customer_phone)
+                    && $review->forPhone((string) $this->record->customer_phone) !== null)
+                ->action(function (SendWrappedLink $sendLink): void {
+                    $wasPreviouslyInvited = $this->wrappedInvite()?->invited_at !== null;
+
+                    try {
+                        $sendLink->handle($this->record);
+                    } catch (InvalidArgumentException $exception) {
+                        Notification::make()
+                            ->title($exception->getMessage())
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->record->unsetRelation('wrappedLink');
+                    $this->record->refresh();
+
+                    Notification::make()
+                        ->title($wasPreviouslyInvited ? 'Wrapped link resent' : 'Wrapped link sent')
+                        ->body('The customer has been texted their private year-in-review link.')
+                        ->success()
+                        ->send();
+                }),
             EditAction::make()
                 ->label('Update fulfilment'),
         ];
+    }
+
+    private function wrappedInvite(): ?WrappedLink
+    {
+        return $this->record->wrappedLink;
     }
 }

@@ -183,6 +183,12 @@ class Order extends Model
         return $this->hasOne(Feedback::class);
     }
 
+    public function wrappedLink(): HasOne
+    {
+        return $this->hasOne(WrappedLink::class, 'customer_phone_normalized', 'customer_phone_normalized')
+            ->where('year', now()->year);
+    }
+
     public function feedbackUrl(): ?string
     {
         if (blank($this->feedback_token)) {

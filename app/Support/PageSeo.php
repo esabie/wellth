@@ -98,6 +98,7 @@ class PageSeo
                 'index' => false,
             ],
             'feedback.show' => [...$page, 'title' => 'Share feedback', 'index' => false],
+            'wrapped.show' => [...$page, 'title' => 'Your '.now()->year, 'index' => false],
             default => $page,
         };
     }

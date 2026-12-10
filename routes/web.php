@@ -9,6 +9,7 @@ use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\FeedbackController;
 use App\Http\Controllers\Shop\PaystackWebhookController;
 use App\Http\Controllers\Shop\ProductController;
+use App\Http\Controllers\Shop\WrappedController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,10 @@ Route::get('/admin/{path?}', function (): RedirectResponse {
 })->where('path', '.*');
 Route::get('/faqs', FaqController::class)->name('faqs');
 Route::get('/privacy', PrivacyController::class)->name('privacy');
+
+Route::get('/wrapped/{token}', [WrappedController::class, 'show'])
+    ->where('token', '[a-z0-9]+')
+    ->name('wrapped.show');
 
 Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
 Route::get('/shop/{product}', [ProductController::class, 'show'])->name('shop.show');

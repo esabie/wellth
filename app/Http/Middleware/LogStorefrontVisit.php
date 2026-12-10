@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Order;
+use App\Models\WrappedLink;
 use App\Support\StorefrontVisitLog;
 use Closure;
 use Illuminate\Http\Request;
@@ -69,6 +70,7 @@ class LogStorefrontVisit
             'checkout.payment' => $this->orderMessage($request, 'Visitor opened payment for order '),
             'checkout.confirmation' => $this->orderMessage($request, 'Visitor opened the confirmation for order '),
             'feedback.show' => $this->feedbackMessage($request),
+            'wrapped.show' => $this->wrappedMessage($request),
             default => null,
         };
     }
@@ -128,5 +130,22 @@ class LogStorefrontVisit
         }
 
         return "Customer opened the feedback invite link for order {$order->uuid}.";
+    }
+
+    private function wrappedMessage(Request $request): ?string
+    {
+        $token = $request->route('token');
+
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        $year = WrappedLink::query()->where('token', $token)->value('year');
+
+        if ($year === null) {
+            return null;
+        }
+
+        return "Customer opened their {$year} year in review.";
     }
 }
