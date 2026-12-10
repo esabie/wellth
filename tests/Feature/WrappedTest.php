@@ -122,6 +122,7 @@ test('wrapped story counts paid bottles from this year and opens the favorite', 
             ->where('review.slides.1.stat', '2')
             ->where('review.slides.2.stat', '22')
             ->where('review.slides.3.title', 'Ginja')
+            ->where('review.slides.4.title', 'blends')
             ->where('review.slides.3.stat', '12 bottles')
             ->where('review.slides.3.image', '/images/formulas/ginger.jpg')
             ->where('review.slides.6.title', 'November was the one.')
