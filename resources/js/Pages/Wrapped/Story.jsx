@@ -1,7 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Logo from '../../Components/Logo';
 import Seo from '../../Components/Seo';
+import { shareWrappedCard } from '../../lib/wrappedShare';
 
 const MUSIC_SRC = '/audio/wrapped.mp3?v=2';
 const MUSIC_PREF_KEY = 'wrapped-music';
@@ -20,6 +21,16 @@ function rememberMusic(on) {
     } catch {
         // Private browsing can block storage. The button still works for this visit.
     }
+}
+
+function ShareIcon() {
+    return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 4v10" />
+            <path d="M8.5 7.5 12 4l3.5 3.5" />
+            <path d="M6 12.5V18a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5.5" />
+        </svg>
+    );
 }
 
 function SpeakerIcon({ off }) {
@@ -87,6 +98,7 @@ const TONES = {
 };
 
 export default function Story({ review }) {
+    const logoUrl = usePage().props.assets?.logoDark ?? '/images/logo-dark.png';
     const slides = review.slides ?? [];
     const [index, setIndex] = useState(0);
     const slide = slides[index] ?? slides[0];
@@ -144,6 +156,7 @@ export default function Story({ review }) {
     const wantsSoundRef = useRef(wantsMusic());
     const [musicOn, setMusicOn] = useState(false);
     const [soundChosen, setSoundChosen] = useState(() => wantsMusic());
+    const [shareState, setShareState] = useState('idle');
 
     const playMusic = useCallback(() => {
         const audio = audioRef.current;
@@ -192,6 +205,25 @@ export default function Story({ review }) {
         playMusic();
     }, [playMusic]);
 
+    const shareYear = useCallback(async () => {
+        if (shareState === 'working') {
+            return;
+        }
+
+        setShareState('working');
+
+        try {
+            const result = await shareWrappedCard(review, logoUrl);
+            setShareState(result === 'downloaded' ? 'saved' : 'idle');
+
+            if (result === 'downloaded') {
+                window.setTimeout(() => setShareState('idle'), 2200);
+            }
+        } catch {
+            setShareState('idle');
+        }
+    }, [logoUrl, review, shareState]);
+
     useEffect(() => {
         const audio = new Audio(MUSIC_SRC);
         audio.loop = true;
@@ -227,6 +259,7 @@ export default function Story({ review }) {
 
     const favorite = slide.key === 'favorite';
     const rankTitle = slide.key === 'rank' && !/^\d+$/.test(slide.stat ?? 'x');
+    const shareLabel = shareState === 'working' ? 'Sharing' : shareState === 'saved' ? 'Saved' : 'Share';
 
     return (
         <div className={`relative flex min-h-dvh flex-col overflow-hidden ${tone.page}`}>
@@ -262,6 +295,17 @@ export default function Story({ review }) {
                         <Logo tone={tone.logo} className="h-10 w-auto sm:h-11" />
                     </Link>
                     <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            data-wrapped-share=""
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={shareYear}
+                            disabled={shareState === 'working'}
+                            aria-label={shareState === 'saved' ? 'Share card saved' : 'Share your year'}
+                            className={`flex h-9 w-9 items-center justify-center rounded-full border border-current/20 disabled:opacity-40 ${tone.muted}`}
+                        >
+                            <ShareIcon />
+                        </button>
                         <button
                             type="button"
                             data-wrapped-music=""
@@ -341,12 +385,24 @@ export default function Story({ review }) {
                     Back
                 </button>
                 {slide.href ? (
-                    <Link
-                        href={slide.href}
-                        className={`pointer-events-auto rounded-full px-6 py-3.5 text-sm font-extrabold tracking-wide uppercase ${tone.button}`}
-                    >
-                        {slide.href_label}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            data-wrapped-share=""
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={shareYear}
+                            disabled={shareState === 'working'}
+                            className={`rounded-full border border-current px-5 py-3.5 text-sm font-extrabold tracking-wide uppercase disabled:opacity-40 ${tone.muted}`}
+                        >
+                            {shareLabel}
+                        </button>
+                        <Link
+                            href={slide.href}
+                            className={`pointer-events-auto rounded-full px-6 py-3.5 text-sm font-extrabold tracking-wide uppercase ${tone.button}`}
+                        >
+                            {slide.href_label}
+                        </Link>
+                    </div>
                 ) : (
                     <button
                         type="button"

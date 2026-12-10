@@ -482,7 +482,7 @@ class YearInReview
                 key: 'range',
                 tone: 'leaf',
                 kicker: 'You got around',
-                title: $ranked->count() === 1 ? 'formula' : 'formulas',
+                title: $ranked->count() === 1 ? 'blend' : 'blends',
                 body: $list.'.',
                 stat: (string) $ranked->count(),
             );
