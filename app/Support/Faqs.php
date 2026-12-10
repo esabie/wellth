@@ -18,7 +18,7 @@ class Faqs
             ],
             [
                 'question' => 'Are your shots 100% natural?',
-                'answer' => 'Our shots are prepared using natural ingredients. Please check the individual product descriptions for details about specific ingredients and any additional components.',
+                'answer' => 'Our shots are prepared using natural ingredients. Please check the individual product descriptions for details about specific ingredients and any additional components..',
             ],
             [
                 'question' => 'What ingredients do you use in your shots?',
