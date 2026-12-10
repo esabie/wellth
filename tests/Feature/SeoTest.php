@@ -119,6 +119,7 @@ test('sitemap lists public shop pages and leaves out checkout', function () {
         ->assertSee(route('privacy'), false)
         ->assertSee(route('shop.show', $product), false)
         ->assertDontSee(route('shop.show', $hidden), false)
+        ->assertDontSee('/wrapped', false)
         ->assertDontSee(route('checkout.create'), false)
         ->assertDontSee(route('cart.index'), false);
 });

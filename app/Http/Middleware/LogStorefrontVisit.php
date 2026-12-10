@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Order;
+use App\Models\WrappedLink;
 use App\Support\StorefrontVisitLog;
 use Closure;
 use Illuminate\Http\Request;
@@ -24,9 +25,9 @@ class LogStorefrontVisit
             $message = $this->message($request);
 
             if ($message !== null) {
-                // Feedback invite opens should always appear in the log — do not
+                // Personal invite opens should always appear in the log — do not
                 // collapse repeats the way ordinary storefront page views do.
-                if ($request->route()?->getName() === 'feedback.show') {
+                if (in_array($request->route()?->getName(), ['feedback.show', 'wrapped.show'], true)) {
                     $this->visits->note($request, $message);
                 } else {
                     $this->visits->record($request, $message);
@@ -69,6 +70,7 @@ class LogStorefrontVisit
             'checkout.payment' => $this->orderMessage($request, 'Visitor opened payment for order '),
             'checkout.confirmation' => $this->orderMessage($request, 'Visitor opened the confirmation for order '),
             'feedback.show' => $this->feedbackMessage($request),
+            'wrapped.show' => $this->wrappedMessage($request),
             default => null,
         };
     }
@@ -128,5 +130,31 @@ class LogStorefrontVisit
         }
 
         return "Customer opened the feedback invite link for order {$order->uuid}.";
+    }
+
+    private function wrappedMessage(Request $request): ?string
+    {
+        $token = $request->route('token');
+
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        $link = WrappedLink::query()
+            ->where('token', $token)
+            ->first(['customer_phone_normalized', 'year']);
+
+        if ($link === null) {
+            return null;
+        }
+
+        $name = Order::query()
+            ->where('customer_phone_normalized', $link->customer_phone_normalized)
+            ->latest('id')
+            ->value('customer_name');
+        $name = trim((string) $name);
+        $who = $name !== '' ? $name : 'A customer';
+
+        return "{$who} opened their {$link->year} year in review.";
     }
 }

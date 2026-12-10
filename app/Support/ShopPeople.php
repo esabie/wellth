@@ -92,22 +92,34 @@ class ShopPeople
     private function groupedCustomersQuery(bool $paidOnly): Builder
     {
         $orders = Order::query()
+            ->from('orders as shop_orders')
             ->select([
-                DB::raw('MIN(id) as id'),
-                'customer_phone_normalized',
-                DB::raw('MAX(customer_name) as customer_name'),
-                DB::raw('MAX(customer_email) as customer_email'),
-                DB::raw('MAX(customer_phone) as customer_phone'),
+                DB::raw($this->groupedCustomerKey().' as id'),
+                'shop_orders.customer_phone_normalized',
+                DB::raw('MAX(shop_orders.customer_name) as customer_name'),
+                DB::raw('MAX(shop_orders.customer_email) as customer_email'),
+                DB::raw('MAX(shop_orders.customer_phone) as customer_phone'),
                 DB::raw('COUNT(*) as orders_count'),
-                DB::raw('MAX(created_at) as last_ordered_at'),
-                DB::raw('SUM(total) as lifetime_total'),
+                DB::raw('MAX(shop_orders.created_at) as last_ordered_at'),
+                DB::raw('SUM(shop_orders.total) as lifetime_total'),
             ])
-            ->whereNotNull('customer_phone_normalized')
-            ->where('customer_phone_normalized', '!=', '')
+            ->whereNotNull('shop_orders.customer_phone_normalized')
+            ->where('shop_orders.customer_phone_normalized', '!=', '')
             ->when($paidOnly, fn (Builder $query): Builder => $this->paid($query))
-            ->groupBy('customer_phone_normalized');
+            ->groupBy('shop_orders.customer_phone_normalized');
 
         return Order::query()->fromSub($orders, 'orders');
+    }
+
+    /**
+     * Filament reloads a row with a string key. SQLite will not match that
+     * string against an aggregated integer, so the grouped id is text.
+     */
+    private function groupedCustomerKey(): string
+    {
+        $type = DB::connection()->getDriverName() === 'mysql' ? 'CHAR' : 'TEXT';
+
+        return "CAST(MIN(shop_orders.id) AS {$type})";
     }
 
     private function distinctCustomerCount(bool $paidOnly): int

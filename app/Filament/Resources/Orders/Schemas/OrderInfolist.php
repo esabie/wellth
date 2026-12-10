@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\WrappedLink;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -130,6 +131,21 @@ class OrderInfolist
                             ->copyable(),
                         TextEntry::make('customer_phone')
                             ->copyable(),
+                        TextEntry::make('wrapped_link_url')
+                            ->label('Wrapped link')
+                            ->state(fn (Order $record): string => $record->wrappedLink?->url() ?? '')
+                            ->placeholder('Not created yet')
+                            ->copyable()
+                            ->helperText(function (Order $record): ?string {
+                                $link = $record->wrappedLink;
+
+                                if (! $link instanceof WrappedLink || $link->invited_at === null) {
+                                    return null;
+                                }
+
+                                return 'Texted '.$link->invited_at->timezone(config('app.timezone'))->toDayDateTimeString().'.';
+                            })
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
                 Section::make('Delivery')
