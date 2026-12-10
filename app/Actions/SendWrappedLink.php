@@ -53,8 +53,10 @@ class SendWrappedLink
 
         $phone = PhoneNumber::normalize((string) $order->customer_phone);
         $suffix = $wasPreviouslyInvited ? ' (resend)' : '';
+        $name = trim((string) $order->customer_name);
+        $who = $name !== '' ? $name : 'a customer';
 
-        Log::info("Queued wrapped link SMS{$suffix} to {$phone}: {$link->url()}");
+        Log::info("Queued wrapped link SMS{$suffix} to {$who} ({$phone}): {$link->url()}");
 
         return $link->refresh();
     }

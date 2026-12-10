@@ -25,9 +25,9 @@ class LogStorefrontVisit
             $message = $this->message($request);
 
             if ($message !== null) {
-                // Feedback invite opens should always appear in the log — do not
+                // Personal invite opens should always appear in the log — do not
                 // collapse repeats the way ordinary storefront page views do.
-                if ($request->route()?->getName() === 'feedback.show') {
+                if (in_array($request->route()?->getName(), ['feedback.show', 'wrapped.show'], true)) {
                     $this->visits->note($request, $message);
                 } else {
                     $this->visits->record($request, $message);
@@ -140,12 +140,21 @@ class LogStorefrontVisit
             return null;
         }
 
-        $year = WrappedLink::query()->where('token', $token)->value('year');
+        $link = WrappedLink::query()
+            ->where('token', $token)
+            ->first(['customer_phone_normalized', 'year']);
 
-        if ($year === null) {
+        if ($link === null) {
             return null;
         }
 
-        return "Customer opened their {$year} year in review.";
+        $name = Order::query()
+            ->where('customer_phone_normalized', $link->customer_phone_normalized)
+            ->latest('id')
+            ->value('customer_name');
+        $name = trim((string) $name);
+        $who = $name !== '' ? $name : 'A customer';
+
+        return "{$who} opened their {$link->year} year in review.";
     }
 }

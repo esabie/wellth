@@ -128,7 +128,7 @@ test('wrapped story counts paid bottles from this year and opens the favorite', 
             ->missing('review.phone')
         );
 
-    expect($messages)->toBe(['Customer opened their 2026 year in review.']);
+    expect($messages)->toBe(['Ama Mensah opened their 2026 year in review.']);
 });
 
 test('wrapped story counts 300ml drinks apart from 60ml shots', function () {
@@ -324,6 +324,13 @@ test('wrapped links are texted once per customer and reused on resend', function
     expect(WrappedLink::query()->count())->toBe(0);
     Notification::assertNothingSent();
 
+    $sent = [];
+    Log::listen(function (object $event) use (&$sent): void {
+        if (str_starts_with($event->message, 'Queued wrapped link SMS')) {
+            $sent[] = $event->message;
+        }
+    });
+
     $this->artisan('wrapped:send-links')->assertSuccessful();
 
     $link = WrappedLink::query()->where('customer_phone_normalized', '233244111222')->first();
@@ -333,6 +340,9 @@ test('wrapped links are texted once per customer and reused on resend', function
         ->and($link->invited_at)->not->toBeNull();
 
     Notification::assertSentOnDemandTimes(WrappedLinkSmsNotification::class, 1);
+    expect($sent)->toBe([
+        'Queued wrapped link SMS to Ama Mensah (233244111222): '.$link->url(),
+    ]);
     Notification::assertSentOnDemand(
         WrappedLinkSmsNotification::class,
         function (WrappedLinkSmsNotification $notification, array $channels, object $notifiable) use ($link): bool {
@@ -345,11 +355,16 @@ test('wrapped links are texted once per customer and reused on resend', function
     $this->artisan('wrapped:send-links')->assertSuccessful();
 
     Notification::assertSentOnDemandTimes(WrappedLinkSmsNotification::class, 1);
-    expect($link->fresh()->token)->toBe($link->token);
+    expect($link->fresh()->token)->toBe($link->token)
+        ->and($sent)->toHaveCount(1);
 
     $this->artisan('wrapped:send-links', ['--resend' => true])->assertSuccessful();
 
     Notification::assertSentOnDemandTimes(WrappedLinkSmsNotification::class, 2);
+    expect($sent)->toBe([
+        'Queued wrapped link SMS to Ama Mensah (233244111222): '.$link->url(),
+        'Queued wrapped link SMS (resend) to Ama Mensah (233244111222): '.$link->url(),
+    ]);
     expect(WrappedLink::query()->count())->toBe(1);
 });
 
