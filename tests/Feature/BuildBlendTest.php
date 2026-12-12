@@ -32,7 +32,10 @@ test('admins see the ingredients around an empty bottle', function () {
         ->assertSee('Ginger')
         ->assertSee('Celery')
         ->assertSee('0ml / 300ml')
-        ->assertSee('The bottle is empty.');
+        ->assertSee('The bottle is empty.')
+        ->assertSee('Add another blend')
+        ->assertSee('Continue')
+        ->assertDontSee('Customer name');
 });
 
 test('each pour adds 30ml and the eleventh pour does not fit', function () {
@@ -72,18 +75,16 @@ test('undo removes the last pour', function () {
         ->assertSet('pours', ['ginger']);
 });
 
-test('a bottle that is not full cannot be saved', function () {
+test('a bottle that is not full cannot continue to the customer', function () {
     $this->actingAs(User::factory()->create());
 
     Livewire::test(BuildBlend::class)
         ->call('addPour', 'ginger')
-        ->set('customerName', 'Ama Mensah')
-        ->set('customerPhone', '0244000111')
-        ->set('shippingLine1', '12 Ring Road')
-        ->set('shippingCity', 'Accra')
-        ->set('unitPrice', '80')
+        ->call('continueOrder')
+        ->assertHasErrors(['pours' => 'Finish this bottle or clear it before continuing.'])
+        ->assertSet('showingCustomer', false)
         ->call('save')
-        ->assertHasErrors(['pours' => 'Fill the bottle before saving.']);
+        ->assertHasErrors(['pours' => 'Continue to the customer before saving.']);
 
     expect(Order::query()->count())->toBe(0);
 });
@@ -98,10 +99,11 @@ test('a full bottle requires a customer name', function () {
     }
 
     $component
+        ->call('continueOrder')
         ->set('customerPhone', '0244000111')
         ->set('shippingLine1', '12 Ring Road')
         ->set('shippingCity', 'Accra')
-        ->set('unitPrice', '80')
+        ->set('blends.0.unitPrice', '80')
         ->call('save')
         ->assertHasErrors(['customerName' => 'Enter the customer name.']);
 
@@ -118,13 +120,14 @@ test('a full bottle requires a price above zero', function () {
     }
 
     $component
+        ->call('continueOrder')
         ->set('customerName', 'Ama Mensah')
         ->set('customerPhone', '0244000111')
         ->set('shippingLine1', '12 Ring Road')
         ->set('shippingCity', 'Accra')
-        ->set('unitPrice', '0')
+        ->set('blends.0.unitPrice', '0')
         ->call('save')
-        ->assertHasErrors(['unitPrice' => 'Enter a price above zero.']);
+        ->assertHasErrors(['blends.0.unitPrice' => 'Enter a price above zero.']);
 
     expect(Order::query()->count())->toBe(0);
 });
@@ -149,12 +152,13 @@ test('saving a full bottle logs the payment sms and does not text the customer o
     }
 
     $component
+        ->call('continueOrder')
         ->set('customerName', 'Ama Mensah')
         ->set('customerPhone', '0244000111')
         ->set('shippingLine1', '12 Ring Road')
         ->set('shippingCity', 'Accra')
-        ->set('quantity', 2)
-        ->set('unitPrice', '100')
+        ->set('blends.0.quantity', 2)
+        ->set('blends.0.unitPrice', '100')
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect(OrderResource::getUrl('view', ['record' => Order::query()->sole()]));
@@ -205,15 +209,87 @@ test('saving a blend order still succeeds when texting is not configured', funct
     }
 
     $component
+        ->call('continueOrder')
         ->set('customerName', 'Ama Mensah')
         ->set('customerPhone', '0244000111')
         ->set('shippingLine1', '12 Ring Road')
         ->set('shippingCity', 'Accra')
-        ->set('unitPrice', '80')
+        ->set('blends.0.unitPrice', '80')
         ->call('save')
         ->assertHasNoErrors();
 
     expect(Order::query()->count())->toBe(1);
 
     Notification::assertNothingSent();
+});
+
+test('adding another blend keeps the first drink and starts an empty bottle', function () {
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'ginger');
+    }
+
+    $component
+        ->call('addAnotherBlend')
+        ->assertSet('pours', [])
+        ->assertSet('showingCustomer', false)
+        ->assertDispatched('blend-reset');
+
+    $blends = $component->get('blends');
+
+    expect($blends)->toHaveCount(1)
+        ->and($blends[0]['pours'])->each->toBe('ginger')
+        ->and($blends[0]['quantity'])->toBe(1);
+});
+
+test('continuing after another blend saves both drinks on one order', function () {
+    Notification::fake();
+    config(['services.mnotify.api_key' => null]);
+
+    $this->actingAs(User::factory()->create());
+
+    $component = Livewire::test(BuildBlend::class);
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'ginger');
+    }
+
+    $component->call('addAnotherBlend');
+
+    foreach (range(1, BlendBottle::maxPours()) as $ignored) {
+        $component->call('addPour', 'lemon');
+    }
+
+    $component
+        ->call('continueOrder')
+        ->assertSet('showingCustomer', true)
+        ->set('customerName', 'Ama Mensah')
+        ->set('customerPhone', '0244000111')
+        ->set('shippingLine1', '12 Ring Road')
+        ->set('shippingCity', 'Accra')
+        ->set('blends.0.quantity', 2)
+        ->set('blends.0.unitPrice', '100')
+        ->set('blends.1.quantity', 1)
+        ->set('blends.1.unitPrice', '80')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(OrderResource::getUrl('view', ['record' => Order::query()->sole()]));
+
+    $order = Order::query()->sole();
+    $items = $order->items()->get();
+
+    expect($order->total)->toBe('280.00')
+        ->and($items)->toHaveCount(2)
+        ->and($items[0]->product_name)->toBe('Custom blend')
+        ->and($items[0]->quantity)->toBe(2)
+        ->and($items[0]->unit_price)->toBe('100.00')
+        ->and($items[0]->line_total)->toBe('200.00')
+        ->and(app(BlendBottle::class)->describe($items[0]->blend))->toBe('Ginger × 10')
+        ->and($items[1]->quantity)->toBe(1)
+        ->and($items[1]->unit_price)->toBe('80.00')
+        ->and($items[1]->line_total)->toBe('80.00')
+        ->and(app(BlendBottle::class)->describe($items[1]->blend))->toBe('Lemon × 10');
 });

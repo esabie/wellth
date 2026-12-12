@@ -21,30 +21,43 @@ class CreateBlendOrder
     ) {}
 
     /**
-     * @param  list<string>  $pours
+     * @param  list<array{pours: list<string>, quantity: int, unit_price: float|int|string}>  $blends
      * @param  array{
      *     customer_name: string,
      *     customer_phone: string,
      *     shipping_line1: string,
-     *     shipping_city: string,
-     *     quantity: int,
-     *     unit_price: float|int|string
+     *     shipping_city: string
      * }  $customer
      */
-    public function handle(array $pours, array $customer): Order
+    public function handle(array $blends, array $customer): Order
     {
-        $stored = $this->ingredients->storedPours($pours);
-
-        if (count($stored) !== BlendBottle::maxPours()) {
-            throw new InvalidArgumentException('Fill the 300ml bottle before saving.');
+        if ($blends === []) {
+            throw new InvalidArgumentException('Add a blend before saving.');
         }
 
-        $quantity = (int) $customer['quantity'];
-        $unitPrice = round((float) $customer['unit_price'], 2);
-        $lineTotal = round($unitPrice * $quantity, 2);
-        $recipe = $this->bottle->describe($stored);
+        $lines = [];
 
-        $order = DB::transaction(function () use ($customer, $stored, $quantity, $unitPrice, $lineTotal): Order {
+        foreach ($blends as $blend) {
+            $stored = $this->ingredients->storedPours($blend['pours']);
+
+            if (count($stored) !== BlendBottle::maxPours()) {
+                throw new InvalidArgumentException('Fill the 300ml bottle before saving.');
+            }
+
+            $quantity = (int) $blend['quantity'];
+            $unitPrice = round((float) $blend['unit_price'], 2);
+            $lines[] = [
+                'stored' => $stored,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'line_total' => round($unitPrice * $quantity, 2),
+                'recipe' => $this->bottle->describe($stored),
+            ];
+        }
+
+        $subtotal = round(array_sum(array_column($lines, 'line_total')), 2);
+
+        $order = DB::transaction(function () use ($customer, $lines, $subtotal): Order {
             $order = Order::query()->create([
                 'status' => OrderStatus::Pending,
                 'customer_name' => $customer['customer_name'],
@@ -56,7 +69,7 @@ class CreateBlendOrder
                 'shipping_city' => $customer['shipping_city'],
                 'shipping_region' => null,
                 'shipping_notes' => null,
-                'subtotal' => $lineTotal,
+                'subtotal' => $subtotal,
                 'shipping_amount' => 0,
                 'service_fee_amount' => 0,
                 'discount_amount' => 0,
@@ -66,20 +79,22 @@ class CreateBlendOrder
                 'points_discount_amount' => 0,
                 'points_earned' => null,
                 'points_redeem_status' => PointsRedeemStatus::None,
-                'total' => $lineTotal,
+                'total' => $subtotal,
                 'currency' => (string) config('shop.currency', 'GHS'),
             ]);
 
-            $order->items()->create([
-                'product_id' => null,
-                'product_name' => 'Custom blend',
-                'product_sku' => 'WL-BLEND',
-                'product_slug' => 'custom-blend',
-                'unit_price' => $unitPrice,
-                'quantity' => $quantity,
-                'line_total' => $lineTotal,
-                'blend' => $stored,
-            ]);
+            foreach ($lines as $line) {
+                $order->items()->create([
+                    'product_id' => null,
+                    'product_name' => 'Custom blend',
+                    'product_sku' => 'WL-BLEND',
+                    'product_slug' => 'custom-blend',
+                    'unit_price' => $line['unit_price'],
+                    'quantity' => $line['quantity'],
+                    'line_total' => $line['line_total'],
+                    'blend' => $line['stored'],
+                ]);
+            }
 
             return $order->refresh()->load('items');
         });
@@ -87,8 +102,7 @@ class CreateBlendOrder
         Log::info('blend.order_created', [
             'order' => $order->uuid,
             'status' => $order->status->value,
-            'recipe' => $recipe,
-            'quantity' => $quantity,
+            'recipes' => array_column($lines, 'recipe'),
             'total' => $order->total,
             'currency' => $order->currency,
             'phone' => $order->customer_phone_normalized,

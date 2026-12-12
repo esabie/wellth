@@ -2,6 +2,7 @@
     <div
         class="blend"
         x-data="{ pours: [], settling: false, chosen: null, full: false }"
+        x-on:blend-reset.window="pours = []; settling = false; chosen = null; full = false"
         x-on:blend-poured.window="
             chosen = $event.detail.slug;
             full = !!$event.detail.full;
@@ -10,6 +11,7 @@
             $nextTick(() => settling = true);
         "
     >
+        @unless ($this->showingCustomer)
         <div class="blend-stage">
             <div class="blend-column blend-column-left">
                 @foreach ($this->leftIngredients() as $ingredient)
@@ -87,15 +89,65 @@
             </div>
         </div>
 
-        <form class="blend-order" wire:submit="save">
-            <h2>Save as an order</h2>
+        <div class="blend-next">
+            @if (count($this->blends) > 0)
+                <ul class="blend-queue">
+                    @foreach ($this->blends as $index => $blend)
+                        <li wire:key="queued-blend-{{ $index }}">
+                            <span>Blend {{ $index + 1 }}: {{ $this->blendRecipe($blend['pours']) }}</span>
+                            <button type="button" wire:click="removeBlend({{ $index }})">Remove</button>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
             <p class="blend-order-note">
-                @if ($this->isFull())
-                    The bottle is full. Saving keeps the order pending until the customer pays.
+                @if ($this->pours !== [] && ! $this->isFull())
+                    Finish this bottle or clear it, then add another blend or continue.
+                @elseif ($this->isFull())
+                    This bottle is full. Add another blend, or continue to the customer.
+                @elseif (count($this->blends) > 0)
+                    {{ count($this->blends) }} {{ count($this->blends) === 1 ? 'blend is' : 'blends are' }} ready. Pour another, or continue.
                 @else
-                    Add {{ \App\Support\BlendBottle::maxPours() - count($this->pours) }} more {{ \App\Support\BlendBottle::POUR_ML }}ml pours before saving.
+                    Add {{ \App\Support\BlendBottle::maxPours() - count($this->pours) }} more {{ \App\Support\BlendBottle::POUR_ML }}ml pours, then add another blend or continue.
                 @endif
             </p>
+
+            <div class="blend-next-actions">
+                <button type="button" class="blend-button-quiet" wire:click="addAnotherBlend" @disabled(! $this->isFull())>
+                    Add another blend
+                </button>
+                <button type="button" wire:click="continueOrder" @disabled(! $this->canContinue())>
+                    Continue
+                </button>
+            </div>
+        </div>
+        @else
+        <form class="blend-order" wire:submit="save">
+            <h2>Customer</h2>
+            <p class="blend-order-note">Saving keeps the order pending until the customer pays.</p>
+
+            <ul class="blend-queue">
+                @foreach ($this->blends as $index => $blend)
+                    <li wire:key="customer-blend-{{ $index }}">
+                        <div>
+                            <strong>Blend {{ $index + 1 }}</strong>
+                            <span>{{ $this->blendRecipe($blend['pours']) }}</span>
+                        </div>
+                        <label>
+                            <span>Bottles</span>
+                            <input type="number" wire:model="blends.{{ $index }}.quantity" min="1" max="99" step="1">
+                            @error('blends.'.$index.'.quantity') <small>{{ $message }}</small> @enderror
+                        </label>
+                        <label>
+                            <span>Price per bottle (GHS)</span>
+                            <input type="number" wire:model="blends.{{ $index }}.unitPrice" min="0.01" max="99999.99" step="0.01" inputmode="decimal">
+                            @error('blends.'.$index.'.unitPrice') <small>{{ $message }}</small> @enderror
+                        </label>
+                        <button type="button" wire:click="removeBlend({{ $index }})">Remove</button>
+                    </li>
+                @endforeach
+            </ul>
 
             <div class="blend-fields">
                 <label>
@@ -118,22 +170,16 @@
                     <input type="text" wire:model="shippingCity" autocomplete="address-level2" maxlength="120">
                     @error('shippingCity') <small>{{ $message }}</small> @enderror
                 </label>
-                <label>
-                    <span>Bottles</span>
-                    <input type="number" wire:model="quantity" min="1" max="99" step="1">
-                    @error('quantity') <small>{{ $message }}</small> @enderror
-                </label>
-                <label>
-                    <span>Price per bottle (GHS)</span>
-                    <input type="number" wire:model="unitPrice" min="0.01" max="99999.99" step="0.01" inputmode="decimal">
-                    @error('unitPrice') <small>{{ $message }}</small> @enderror
-                </label>
             </div>
 
-            <button type="submit" @disabled(! $this->isFull())>
-                Save blend order
-            </button>
+            <div class="blend-next-actions">
+                <button type="button" class="blend-button-quiet" wire:click="backToBlends">Back</button>
+                <button type="submit" @disabled($this->blends === [])>
+                    Save blend order
+                </button>
+            </div>
         </form>
+        @endunless
     </div>
 
     <style>
@@ -369,6 +415,8 @@
         }
 
         .blend-actions button,
+        .blend-next-actions button,
+        .blend-queue button,
         .blend-order button {
             border: 0;
             border-radius: 999px;
@@ -379,6 +427,92 @@
             cursor: pointer;
         }
 
+        .blend-next {
+            margin-top: 2rem;
+            padding: 1.25rem;
+            border: 1px solid rgba(31, 61, 42, 0.12);
+            border-radius: 1.25rem;
+            background: #fff;
+        }
+
+        .blend-next-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-top: 0.25rem;
+        }
+
+        .blend-next-actions button,
+        .blend-order button[type="submit"] {
+            padding: 0.7rem 1.15rem;
+        }
+
+        .blend-button-quiet {
+            background: transparent;
+            color: #1f3d2a;
+            outline: 1px solid rgba(31, 61, 42, 0.35);
+        }
+
+        .blend-queue {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin: 0 0 1rem;
+            padding: 0;
+            list-style: none;
+        }
+
+        .blend-queue li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 0.75rem 1rem;
+            color: #1f3d2a;
+        }
+
+        .blend-queue li > div,
+        .blend-queue li > span {
+            flex: 1 1 16rem;
+        }
+
+        .blend-queue li > div {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .blend-queue label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 8rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .blend-queue input {
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid rgba(31, 61, 42, 0.2);
+            border-radius: 0.75rem;
+            background: #fff;
+            color: #1f3d2a;
+            font: inherit;
+            font-weight: 500;
+        }
+
+        .blend-queue small {
+            color: #be123c;
+            font-weight: 600;
+        }
+
+        .blend-queue button {
+            padding: 0.45rem 0.85rem;
+            background: transparent;
+            color: #1f3d2a;
+            outline: 1px solid rgba(31, 61, 42, 0.35);
+        }
+
         .blend-actions button {
             padding: 0.45rem 0.85rem;
             background: transparent;
@@ -387,6 +521,7 @@
         }
 
         .blend-actions button:disabled,
+        .blend-next-actions button:disabled,
         .blend-order button:disabled {
             opacity: 0.45;
             cursor: not-allowed;
@@ -442,9 +577,8 @@
             font-weight: 600;
         }
 
-        .blend-order button[type="submit"] {
+        .blend-order .blend-next-actions {
             margin-top: 1rem;
-            padding: 0.7rem 1.15rem;
         }
 
         @keyframes blend-drop {

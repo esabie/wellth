@@ -26,7 +26,7 @@ class BuildBlend extends Page
 
     protected static ?int $navigationSort = 2;
 
-    protected ?string $subheading = 'Pour 30ml at a time until the 300ml bottle is full, then save it as an order.';
+    protected ?string $subheading = 'Pour 30ml at a time until the 300ml bottle is full. Add another blend, or continue to the customer.';
 
     protected Width|string|null $maxContentWidth = Width::SevenExtraLarge;
 
@@ -37,6 +37,13 @@ class BuildBlend extends Page
      */
     public array $pours = [];
 
+    /**
+     * @var list<array{pours: list<string>, quantity: int, unitPrice: string}>
+     */
+    public array $blends = [];
+
+    public bool $showingCustomer = false;
+
     public string $customerName = '';
 
     public string $customerPhone = '';
@@ -44,10 +51,6 @@ class BuildBlend extends Page
     public string $shippingLine1 = '';
 
     public string $shippingCity = '';
-
-    public int $quantity = 1;
-
-    public string $unitPrice = '';
 
     public function addPour(string $slug): void
     {
@@ -144,19 +147,83 @@ class BuildBlend extends Page
 
     public function recipe(): string
     {
-        if ($this->pours === []) {
+        return $this->blendRecipe($this->pours);
+    }
+
+    /**
+     * @param  list<string>  $pours
+     */
+    public function blendRecipe(array $pours): string
+    {
+        if ($pours === []) {
             return '';
         }
 
         return app(BlendBottle::class)->describe(
-            app(BlendIngredients::class)->storedPours($this->pours),
+            app(BlendIngredients::class)->storedPours($pours),
         );
+    }
+
+    public function canContinue(): bool
+    {
+        if ($this->pours !== [] && ! $this->isFull()) {
+            return false;
+        }
+
+        return $this->isFull() || $this->blends !== [];
+    }
+
+    public function addAnotherBlend(): void
+    {
+        if (! $this->isFull()) {
+            $this->addError('pours', 'Fill the bottle before adding another blend.');
+
+            return;
+        }
+
+        $this->stashCurrentBottle();
+    }
+
+    public function continueOrder(): void
+    {
+        if ($this->pours !== [] && ! $this->isFull()) {
+            $this->addError('pours', 'Finish this bottle or clear it before continuing.');
+
+            return;
+        }
+
+        if ($this->isFull()) {
+            $this->stashCurrentBottle();
+        }
+
+        if ($this->blends === []) {
+            $this->addError('pours', 'Fill the bottle before continuing.');
+
+            return;
+        }
+
+        $this->showingCustomer = true;
+    }
+
+    public function backToBlends(): void
+    {
+        $this->showingCustomer = false;
+    }
+
+    public function removeBlend(int $index): void
+    {
+        if (! array_key_exists($index, $this->blends)) {
+            return;
+        }
+
+        unset($this->blends[$index]);
+        $this->blends = array_values($this->blends);
     }
 
     public function save(): void
     {
-        if (! $this->isFull()) {
-            $this->addError('pours', 'Fill the bottle before saving.');
+        if (! $this->showingCustomer || $this->blends === []) {
+            $this->addError('pours', 'Continue to the customer before saving.');
 
             return;
         }
@@ -166,27 +233,34 @@ class BuildBlend extends Page
             'customerPhone' => ['required', 'string', 'max:30'],
             'shippingLine1' => ['required', 'string', 'max:255'],
             'shippingCity' => ['required', 'string', 'max:120'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:99'],
-            'unitPrice' => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
+            'blends' => ['required', 'array', 'min:1'],
+            'blends.*.pours' => ['required', 'array', 'size:'.BlendBottle::maxPours()],
+            'blends.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'blends.*.unitPrice' => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
         ], [
             'customerName.required' => 'Enter the customer name.',
             'customerPhone.required' => 'Enter a phone number.',
             'shippingLine1.required' => 'Enter the delivery address.',
             'shippingCity.required' => 'Enter the city.',
-            'quantity.min' => 'Add at least one bottle.',
-            'unitPrice.required' => 'Enter the price for one bottle.',
-            'unitPrice.min' => 'Enter a price above zero.',
+            'blends.*.quantity.min' => 'Add at least one bottle.',
+            'blends.*.unitPrice.required' => 'Enter the price for one bottle.',
+            'blends.*.unitPrice.min' => 'Enter a price above zero.',
         ]);
 
         try {
-            $order = app(CreateBlendOrder::class)->handle($this->pours, [
-                'customer_name' => $validated['customerName'],
-                'customer_phone' => $validated['customerPhone'],
-                'shipping_line1' => $validated['shippingLine1'],
-                'shipping_city' => $validated['shippingCity'],
-                'quantity' => (int) $validated['quantity'],
-                'unit_price' => $validated['unitPrice'],
-            ]);
+            $order = app(CreateBlendOrder::class)->handle(
+                array_map(fn (array $blend): array => [
+                    'pours' => $blend['pours'],
+                    'quantity' => (int) $blend['quantity'],
+                    'unit_price' => $blend['unitPrice'],
+                ], $validated['blends']),
+                [
+                    'customer_name' => $validated['customerName'],
+                    'customer_phone' => $validated['customerPhone'],
+                    'shipping_line1' => $validated['shippingLine1'],
+                    'shipping_city' => $validated['shippingCity'],
+                ],
+            );
         } catch (InvalidArgumentException $exception) {
             $this->addError('pours', $exception->getMessage());
 
@@ -200,5 +274,17 @@ class BuildBlend extends Page
             ->send();
 
         $this->redirect(OrderResource::getUrl('view', ['record' => $order]));
+    }
+
+    private function stashCurrentBottle(): void
+    {
+        $this->blends[] = [
+            'pours' => $this->pours,
+            'quantity' => 1,
+            'unitPrice' => '',
+        ];
+        $this->pours = [];
+        $this->resetErrorBag('pours');
+        $this->dispatch('blend-reset');
     }
 }
