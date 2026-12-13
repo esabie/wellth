@@ -31,6 +31,8 @@ test('admins see the ingredients around an empty bottle', function () {
         ->assertOk()
         ->assertSee('Ginger')
         ->assertSee('Celery')
+        ->assertSee('Watermelon')
+        ->assertSee('Mango')
         ->assertSee('0ml / 300ml')
         ->assertSee('The bottle is empty.')
         ->assertSee('Add another blend')

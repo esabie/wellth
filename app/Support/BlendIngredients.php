@@ -29,6 +29,8 @@ class BlendIngredients
             ['slug' => 'mint', 'name' => 'Mint', 'color' => '#2faf78'],
             ['slug' => 'pineapple', 'name' => 'Pineapple', 'color' => '#f4d35e'],
             ['slug' => 'celery', 'name' => 'Celery', 'color' => '#8fbc6b'],
+            ['slug' => 'watermelon', 'name' => 'Watermelon', 'color' => '#f25d73'],
+            ['slug' => 'mango', 'name' => 'Mango', 'color' => '#ff9f1c'],
         ];
     }
 
