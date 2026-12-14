@@ -49,6 +49,10 @@ class Faqs
                 'answer' => 'You may request a preferred delivery date when placing your order. We will do our best to accommodate your request, subject to preparation time and delivery availability.',
             ],
             [
+                'question' => 'Do you sell tigernut?',
+                'answer' => 'Yes. Wellth Tigernut Drink is made in Ghana from tigernut and dates, with or without ginger. It is a fresh 300ml drink you can order at wellthgh.com/shop/tigernut-drink.',
+            ],
+            [
                 'question' => 'Can I order shots as gifts for someone?',
                 'answer' => 'Absolutely! Our natural shots can make a thoughtful gift for friends, family, or colleagues. Please contact us before ordering to discuss the available options and delivery arrangements.',
             ],

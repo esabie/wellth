@@ -15,11 +15,13 @@ test('home page advertises the shop to search engines', function () {
         ->assertOk()
         ->assertSee('<title>Organic wellness shots from Ghana · '.$siteName.'</title>', false)
         ->assertSee('name="google-site-verification" content="cdVOs4fixLHberAs65ZhY0ifIV5mwNlAy78yaLTFFk4"', false)
-        ->assertSee('name="description" content="Wellth (wellthgh.com) makes organic wellness shots and juices in Ghana — bold flavor, clean ingredients, made fresh for your daily ritual."', false)
+        ->assertSee('name="description" content="Wellth (wellthgh.com) makes organic wellness shots, juices, and Tigernut Drink in Ghana. Bold flavor, clean ingredients, made fresh."', false)
         ->assertSee('rel="canonical" href="'.route('home').'"', false)
         ->assertSee('property="og:image" content="'.url('/images/formulas/bouquet.jpg').'"', false)
         ->assertSee('"@type":["Organization","Brand"]', false)
         ->assertSee('"alternateName":["Wellth Ghana","wellthgh","Wellth wellness shots"]', false)
+        ->assertSee('"tigernut drink"', false)
+        ->assertSee('"tiger nut drink"', false)
         ->assertSee('"sameAs":["https://www.instagram.com/wellth.gh/"]', false)
         ->assertInertia(fn (Assert $page) => $page
             ->where('seo.title', 'Organic wellness shots from Ghana · '.$siteName)
@@ -67,6 +69,36 @@ test('product descriptions drop html before they are published', function () {
         ->assertOk()
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertSee('name="description" content="alert(1)"', false);
+});
+
+test('tigernut drink tells search engines where to send a tigernut search', function () {
+    $product = Product::factory()->create([
+        'name' => 'Tigernut Drink',
+        'slug' => 'tigernut-drink',
+        'short_description' => 'Tigernut, ginger and dates, blended with water.',
+        'bottle_size' => '300ml',
+        'price' => 20,
+        'image_path' => '/images/formulas/tigernut.jpg',
+        'is_active' => true,
+    ]);
+
+    $description = 'Order Wellth Tigernut Drink in Ghana. Fresh tigernut and dates, with or without ginger in a 300ml bottle. Shop at wellthgh.com.';
+
+    $this->get(route('shop.show', $product))
+        ->assertOk()
+        ->assertSee('<title>Tigernut Drink in Ghana · '.config('app.name').'</title>', false)
+        ->assertSee('name="description" content="'.$description.'"', false)
+        ->assertSee('rel="canonical" href="'.route('shop.show', $product).'"', false)
+        ->assertSee('"alternateName":["Tigernut","Tiger nut","Tiger nut drink"]', false)
+        ->assertSee('"category":"Tigernut drink"', false);
+
+    $this->get(route('shop.index'))
+        ->assertOk()
+        ->assertSee('Tigernut Drink', false);
+
+    $sitemap = $this->get(route('sitemap'))->assertOk()->getContent();
+
+    expect($sitemap)->toMatch('/tigernut-drink<\/loc>.*<priority>0\.9<\/priority>/s');
 });
 
 test('coming soon products stay searchable but are marked as a preorder', function () {

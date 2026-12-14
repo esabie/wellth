@@ -12,7 +12,7 @@
         @if ($product->updated_at)
         <lastmod>{{ $product->updated_at->toAtomString() }}</lastmod>
         @endif
-        <priority>0.8</priority>
+        <priority>{{ $product->slug === \App\Models\Product::TIGERNUT_SLUG ? '0.9' : '0.8' }}</priority>
     </url>
 @endforeach
 </urlset>

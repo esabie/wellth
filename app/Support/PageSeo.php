@@ -69,13 +69,13 @@ class PageSeo
             'home' => [
                 ...$page,
                 'title' => 'Organic wellness shots from Ghana',
-                'description' => self::FALLBACK_DESCRIPTION,
+                'description' => 'Wellth (wellthgh.com) makes organic wellness shots, juices, and Tigernut Drink in Ghana. Bold flavor, clean ingredients, made fresh.',
                 'jsonLd' => $this->organizationSchema($siteName),
             ],
             'shop.index' => [
                 ...$page,
                 'title' => 'Shop',
-                'description' => 'Shop Wellth organic wellness shots and juices at wellthgh.com — made fresh in Ghana for your daily ritual.',
+                'description' => 'Shop Wellth organic wellness shots, juices, and Tigernut Drink at wellthgh.com — made fresh in Ghana.',
             ],
             'faqs' => [
                 ...$page,
@@ -131,18 +131,27 @@ class PageSeo
             return $page;
         }
 
-        $description = $this->plainDescription($product->short_description ?: $product->description);
+        $isTigernut = $product->slug === Product::TIGERNUT_SLUG;
+        $description = $isTigernut
+            ? $this->tigernutDescription($product)
+            : $this->plainDescription($product->short_description ?: $product->description);
         $image = $this->absoluteUrl($product->imageUrl()) ?? url('/images/formulas/bouquet.jpg');
         $canonical = route('shop.show', $product);
+        $schema = $this->productSchema($product, $siteName, $description, $image, $canonical);
+
+        if ($isTigernut) {
+            $schema['alternateName'] = ['Tigernut', 'Tiger nut', 'Tiger nut drink'];
+            $schema['category'] = 'Tigernut drink';
+        }
 
         return [
             ...$page,
-            'title' => $product->name,
+            'title' => $isTigernut ? 'Tigernut Drink in Ghana' : $product->name,
             'description' => $description,
             'canonical' => $canonical,
             'image' => $image,
             'type' => 'product',
-            'jsonLd' => $this->productSchema($product, $siteName, $description, $image, $canonical),
+            'jsonLd' => $schema,
         ];
     }
 
@@ -177,6 +186,8 @@ class PageSeo
                         'organic wellness shots',
                         'cold-pressed juice',
                         'Ghana wellness drinks',
+                        'tigernut drink',
+                        'tiger nut drink',
                     ],
                     'sameAs' => [
                         'https://www.instagram.com/wellth.gh/',
@@ -245,6 +256,13 @@ class PageSeo
                     : 'https://schema.org/InStock',
             ],
         ];
+    }
+
+    private function tigernutDescription(Product $product): string
+    {
+        $size = filled($product->bottle_size) ? ' in a '.$product->bottle_size.' bottle' : '';
+
+        return "Order Wellth Tigernut Drink in Ghana. Fresh tigernut and dates, with or without ginger{$size}. Shop at wellthgh.com.";
     }
 
     private function documentTitle(?string $title, string $siteName): string
