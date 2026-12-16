@@ -32,8 +32,24 @@ test('formula products render the rich detail page from the shop route', functio
             ->where('formula.product_id', $product->id)
             ->where('formula.price', '50.00')
             ->where('formula.chooses_pack', false)
+            ->where('formula.is_drink', false)
             ->has('formula.shots', 0)
             ->has('formula.standard_pack', 0)
+        );
+});
+
+test('drink product pages are marked so the minimum bottle note can be hidden', function () {
+    $product = Product::factory()->drink()->create([
+        'name' => 'Tigernut Drink',
+        'slug' => 'tigernut-drink',
+        'bottle_size' => '300ml',
+    ]);
+
+    $this->get(route('shop.show', $product))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Formulas/Show')
+            ->where('formula.is_drink', true)
         );
 });
 

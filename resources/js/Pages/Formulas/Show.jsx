@@ -13,6 +13,14 @@ function formatMoney(value) {
     }).format(Number(value));
 }
 
+function orderNote(isDrink) {
+    if (isDrink) {
+        return 'Made fresh to order. Allow up to 72 hours.';
+    }
+
+    return 'Made fresh to order. Allow up to 72 hours. Minimum 10 bottles, mix blends freely.';
+}
+
 function standardPackLine(items) {
     if (!items?.length) {
         return '5 of each shot';
@@ -364,14 +372,12 @@ export default function Show({ formula }) {
                             </button>
 
                             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink/55">
-                                Made fresh to order. Allow up to one week. Minimum 10 bottles, mix formulas freely.
-                                Shipping will be communicated when your order is about to be dispatched.
+                                {orderNote(formula.is_drink)}
                             </p>
                         </div>
 
                         <p className="border-t border-forest/12 pt-7 text-sm leading-relaxed text-ink/55 lg:hidden">
-                            Made fresh to order. Allow up to one week. Minimum 10 bottles, mix formulas freely.
-                            Shipping will be communicated when your order is about to be dispatched.
+                            {orderNote(formula.is_drink)}
                         </p>
                     </div>
 

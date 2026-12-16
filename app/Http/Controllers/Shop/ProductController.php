@@ -174,6 +174,7 @@ class ProductController extends Controller
             'product_id' => $product->id,
             'pack_units' => $product->pack_units,
             'chooses_pack' => $choosesPack,
+            'is_drink' => $product->isDrink(),
             'standard_pack' => $choosesPack ? app(MonthlyPack::class)->standardContents() : [],
             'shots' => $choosesPack
                 ? app(MonthlyPack::class)->shots()
