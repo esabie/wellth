@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import BlackFridayBanner from '../Components/BlackFridayBanner';
 import BlackFridayModal from '../Components/BlackFridayModal';
 import CartDrawer from '../Components/CartDrawer';
+import ChristmasMusic from '../Components/ChristmasMusic';
 import HangingChristmasDecor from '../Components/HangingChristmasDecor';
 import Logo from '../Components/Logo';
 import Seo from '../Components/Seo';
@@ -263,13 +264,17 @@ export default function ShopLayout({ children, overlayHeader = false }) {
                         </div>
                     </div>
                 </div>
-                <p className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-sm text-white/45 sm:px-6">
+                <p className="mx-auto max-w-6xl px-4 pb-2 pt-2 text-center text-sm text-white/45 sm:px-6">
                     © {copyrightYear} {brandName}. All rights reserved.
+                </p>
+                <p className="mx-auto max-w-6xl px-4 pb-6 text-center text-xs text-white/35 sm:px-6">
+                    Christmas music is Jingle Bells, performed by Kevin MacLeod at incompetech.com, licensed under Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/.
                 </p>
             </footer>
 
             <CartDrawer open={cartOpen} onClose={closeCart} />
             <BlackFridayModal />
+            <ChristmasMusic />
         </div>
     );
 }

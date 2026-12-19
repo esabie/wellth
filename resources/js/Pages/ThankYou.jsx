@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import ChristmasMusic from '../Components/ChristmasMusic';
 import HangingChristmasDecor from '../Components/HangingChristmasDecor';
 import Logo from '../Components/Logo';
 import Seo from '../Components/Seo';
@@ -93,6 +94,10 @@ export default function ThankYou({ note }) {
             >
                 <Logo className="h-14 w-auto sm:h-16" />
             </Link>
+            <p className="mx-auto mb-4 max-w-md px-5 text-center text-[0.65rem] leading-relaxed text-[#3f342c]/40">
+                Christmas music is Jingle Bells, performed by Kevin MacLeod at incompetech.com, licensed under Creative Commons Attribution 4.0.
+            </p>
+            <ChristmasMusic />
         </div>
     );
 }
