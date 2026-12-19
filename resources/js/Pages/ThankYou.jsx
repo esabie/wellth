@@ -81,7 +81,7 @@ export default function ThankYou({ note }) {
                             </span>
                         ))}
                     </span>
-                    <span className="mt-11 block font-script text-[clamp(3.5rem,12.5vw,5.6rem)] leading-[0.85] font-normal sm:mt-14">
+                    <span className="mt-11 block pb-[0.35em] font-script text-[clamp(3.5rem,12.5vw,5.6rem)] leading-none font-normal sm:mt-14">
                         {note.close}
                     </span>
                 </h1>
@@ -90,9 +90,9 @@ export default function ThankYou({ note }) {
             <Link
                 href="/"
                 aria-label="Wellth"
-                className="mx-auto mb-[max(1.35rem,env(safe-area-inset-bottom))] block rounded-2xl"
+                className="mx-auto mt-4 mb-[max(1.35rem,env(safe-area-inset-bottom))] block rounded-2xl"
             >
-                <Logo className="h-14 w-auto sm:h-16" />
+                <Logo className="h-12 w-auto sm:h-14" />
             </Link>
             <p className="mx-auto mb-4 max-w-md px-5 text-center text-[0.65rem] leading-relaxed text-[#3f342c]/40">
                 Christmas music is Jingle Bells, performed by Kevin MacLeod at incompetech.com, licensed under Creative Commons Attribution 4.0.

@@ -5,7 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\BlackFridayCampaign;
 use App\Support\Cart;
 use App\Support\PageSeo;
-use App\Support\VersionedAsset;
+use App\Support\ShopLogo;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -46,8 +46,10 @@ class HandleInertiaRequests extends Middleware
             ],
             'seo' => fn (): array => app(PageSeo::class)->forRequest($request),
             'assets' => [
-                'logo' => VersionedAsset::url('images/logo.png'),
-                'logoDark' => VersionedAsset::url('images/logo-dark.png'),
+                'logo' => ShopLogo::url(),
+                'logoDark' => ShopLogo::url('dark'),
+                'logoWidth' => ShopLogo::size()[0],
+                'logoHeight' => ShopLogo::size()[1],
             ],
             'cart' => fn (): array => app(Cart::class)->summary(),
             'black_friday' => fn (): ?array => app(BlackFridayCampaign::class)->banner(),

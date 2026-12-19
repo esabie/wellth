@@ -6,6 +6,7 @@ use App\Filament\Livewire\DatabaseNotifications;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\BlockRestrictedCountries;
+use App\Support\ShopLogo;
 use App\Support\VersionedAsset;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -39,8 +40,8 @@ class AdminPanelProvider extends PanelProvider
             ->homeUrl(fn (): string => Dashboard::getUrl())
             ->databaseNotifications(livewireComponent: DatabaseNotifications::class)
             ->brandName('Wellth')
-            ->brandLogo(VersionedAsset::url('images/logo.png'))
-            ->darkModeBrandLogo(VersionedAsset::url('images/logo-dark.png'))
+            ->brandLogo(ShopLogo::url())
+            ->darkModeBrandLogo(ShopLogo::url('dark'))
             ->brandLogoHeight('3.5rem')
             ->favicon(VersionedAsset::url('images/favicon.png'))
             ->font('Outfit')
@@ -80,6 +81,14 @@ class AdminPanelProvider extends PanelProvider
                     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
                 HTML),
                 scopes: [Login::class],
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                fn (): string => view('filament.christmas-decor')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.christmas-music')->render(),
             );
     }
 }

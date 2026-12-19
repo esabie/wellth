@@ -72,7 +72,10 @@
     <body class="min-h-screen antialiased">
         <div id="wellth-boot-loader" aria-live="polite" aria-busy="true" aria-label="Loading Wellth">
             <div class="boot-mark">
-                <img src="{{ \App\Support\VersionedAsset::url('images/logo.png') }}" alt="" class="boot-logo" width="184" height="161">
+                @php
+                    [$logoWidth, $logoHeight] = \App\Support\ShopLogo::size();
+                @endphp
+                <img src="{{ \App\Support\ShopLogo::url() }}" alt="" class="boot-logo" width="{{ $logoWidth }}" height="{{ $logoHeight }}">
                 <svg class="boot-spinner" viewBox="0 0 32 32" aria-hidden="true">
                     <circle cx="16" cy="16" r="13" fill="none" stroke="rgba(122, 36, 54, 0.18)" stroke-width="1.5"></circle>
                     <circle cx="16" cy="16" r="13" fill="none" stroke="#7a2436" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="20 62"></circle>

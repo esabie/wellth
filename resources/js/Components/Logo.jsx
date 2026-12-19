@@ -11,8 +11,8 @@ export default function Logo({ className = '', tone = 'light' }) {
         <img
             src={src}
             alt="Wellth"
-            width={640}
-            height={560}
+            width={assets.logoWidth ?? 640}
+            height={assets.logoHeight ?? 560}
             className={className}
         />
     );

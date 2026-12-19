@@ -9,14 +9,29 @@ use Inertia\Testing\AssertableInertia as Assert;
 uses(RefreshDatabase::class);
 
 test('home page renders formula cards without featured products', function () {
+    $this->travelTo('2026-12-19 12:00:00');
+
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee(VersionedAsset::url('images/logo.png'), false)
+        ->assertSee(VersionedAsset::url('images/logo-christmas.png'), false)
         ->assertInertia(fn (Assert $page) => $page
             ->component('Home')
             ->has('formulas', 5)
             ->where('bouquet', null)
             ->missing('featuredProducts')
+            ->where('assets.logo', VersionedAsset::url('images/logo-christmas.png'))
+            ->where('assets.logoDark', VersionedAsset::url('images/logo-christmas.png'))
+        );
+});
+
+test('home page uses the regular logo after christmas', function () {
+    $this->travelTo('2026-07-01 12:00:00');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee(VersionedAsset::url('images/logo.png'), false)
+        ->assertDontSee('logo-christmas.png', false)
+        ->assertInertia(fn (Assert $page) => $page
             ->where('assets.logo', VersionedAsset::url('images/logo.png'))
             ->where('assets.logoDark', VersionedAsset::url('images/logo-dark.png'))
         );
