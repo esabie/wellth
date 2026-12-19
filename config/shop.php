@@ -115,6 +115,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Blocked visitor IP addresses
+    |--------------------------------------------------------------------------
+    |
+    | These addresses receive HTTP 403 on every Wellth route, including the
+    | storefront, HQ, webhooks, and health checks.
+    |
+    */
+    'blocked_ips' => array_values(array_filter(array_map(
+        static fn (string $ip): string => trim($ip),
+        explode(',', (string) env('SHOP_BLOCKED_IPS', '34.34.254.18')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Shopper rate limits (requests per minute)
     |--------------------------------------------------------------------------
     |

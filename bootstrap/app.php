@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\BlockRestrictedCountries;
+use App\Http\Middleware\BlockRestrictedIps;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogStorefrontVisit;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+
+        $middleware->append(BlockRestrictedIps::class);
 
         $middleware->validateCsrfTokens(except: [
             'webhooks/paystack',
