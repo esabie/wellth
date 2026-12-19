@@ -2,12 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\AlertBlockedIpAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class BlockRestrictedIps
 {
+    public function __construct(private AlertBlockedIpAccess $alertBlockedIpAccess) {}
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -22,6 +25,8 @@ class BlockRestrictedIps
         $ip = $request->ip();
 
         if ($ip !== null && in_array($ip, $blocked, true)) {
+            $this->alertBlockedIpAccess->handle($request, $ip);
+
             abort(Response::HTTP_FORBIDDEN, 'Access is not available.');
         }
 

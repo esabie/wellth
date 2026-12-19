@@ -127,6 +127,10 @@ return [
         explode(',', (string) env('SHOP_BLOCKED_IPS', '34.34.254.18')),
     ))),
 
+    'blocked_ip_alert_phone' => env('SHOP_BLOCKED_IP_ALERT_PHONE', '0201854694'),
+
+    'blocked_ip_alert_cooldown_minutes' => (int) env('SHOP_BLOCKED_IP_ALERT_COOLDOWN_MINUTES', 15),
+
     /*
     |--------------------------------------------------------------------------
     | Shopper rate limits (requests per minute)
