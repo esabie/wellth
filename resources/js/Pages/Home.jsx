@@ -15,8 +15,8 @@ export default function Home({ formulas, bouquet }) {
                 <HeroSlider />
 
                 <div
-                    className={`relative mx-auto flex min-h-dvh max-w-6xl items-end px-4 pb-20 sm:min-h-[92vh] sm:items-center sm:px-6 sm:pb-20 lg:items-center ${
-                        hasPromoBanner ? 'pt-32 sm:pt-40' : 'pt-24 sm:pt-32'
+                    className={`relative mx-auto flex min-h-dvh max-w-6xl items-end px-4 pb-20 sm:min-h-[92vh] sm:items-start sm:px-6 sm:pb-20 ${
+                        hasPromoBanner ? 'pt-44 sm:pt-56' : 'pt-36 sm:pt-48'
                     }`}
                 >
                     <div className="hero-copy w-full max-w-lg space-y-5 sm:space-y-6 lg:max-w-xl">

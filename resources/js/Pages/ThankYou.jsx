@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import HangingChristmasDecor from '../Components/HangingChristmasDecor';
 import Logo from '../Components/Logo';
 import Seo from '../Components/Seo';
 import { shareThankYouCard } from '../lib/thankYouCard';
@@ -46,6 +47,7 @@ export default function ThankYou({ note }) {
     return (
         <div className="relative flex min-h-dvh flex-col bg-[#f3ecdf] text-[#3f342c]">
             <Seo />
+            <HangingChristmasDecor showHats={false} />
             <button
                 type="button"
                 onClick={share}
@@ -55,7 +57,7 @@ export default function ThankYou({ note }) {
                 {shareLabel}
             </button>
 
-            <div className="flex flex-1 flex-col items-center justify-center px-5 pt-16 pb-6">
+            <div className="flex flex-1 flex-col items-center justify-center px-5 pt-24 pb-6 sm:pt-28">
                 <Heart />
                 <h1 className="mt-12 text-center font-serif text-[clamp(1.45rem,5.2vw,2.15rem)] font-semibold sm:mt-16">
                     <span className="flex flex-col items-center gap-[0.85em]">

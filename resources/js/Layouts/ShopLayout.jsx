@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import BlackFridayBanner from '../Components/BlackFridayBanner';
 import BlackFridayModal from '../Components/BlackFridayModal';
 import CartDrawer from '../Components/CartDrawer';
+import HangingChristmasDecor from '../Components/HangingChristmasDecor';
 import Logo from '../Components/Logo';
 import Seo from '../Components/Seo';
 
@@ -13,7 +14,10 @@ const NAV_LINKS = [
 
 export default function ShopLayout({ children, overlayHeader = false }) {
     const { app, cart, flash } = usePage().props;
+    const { url } = usePage();
     const brandName = app?.name ?? 'Wellth';
+    const isShopIndex = url.split('?')[0] === '/shop';
+    const showSiteLights = !isShopIndex;
     const copyrightYear = new Date().getFullYear();
     const cartCount = cart?.count ?? 0;
     const [cartOpen, setCartOpen] = useState(false);
@@ -176,7 +180,20 @@ export default function ShopLayout({ children, overlayHeader = false }) {
                 </div>
             )}
 
-            <main>{children}</main>
+            <main className="relative">
+                {showSiteLights && (
+                    <div
+                        className={`pointer-events-none absolute inset-x-0 z-10 ${
+                            overlayHeader ? 'top-[5.75rem] sm:top-[6.75rem]' : 'top-0'
+                        }`}
+                    >
+                        <HangingChristmasDecor showHats={false} />
+                    </div>
+                )}
+                <div className={showSiteLights && !overlayHeader ? 'pt-16 sm:pt-24 lg:pt-28' : undefined}>
+                    {children}
+                </div>
+            </main>
 
             <footer className="border-t border-black/5 bg-ink pb-[env(safe-area-inset-bottom)] text-white">
                 <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-3">

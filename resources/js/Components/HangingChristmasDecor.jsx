@@ -134,12 +134,12 @@ function SantaHat({ x, y, delay }) {
     );
 }
 
-export default function HangingChristmasDecor() {
+export default function HangingChristmasDecor({ showHats = true }) {
     return (
         <svg
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-auto w-full"
-            viewBox="0 0 1200 188"
+            viewBox={showHats ? '0 0 1200 188' : '0 0 1200 120'}
             preserveAspectRatio="xMidYMin meet"
         >
             <path
@@ -167,11 +167,12 @@ export default function HangingChristmasDecor() {
                     />
                 );
             })}
-            {HAT_STOPS.map((hat) => {
-                const point = cubicPoint(WIRE_SEGMENTS[hat.segment], hat.t);
+            {showHats &&
+                HAT_STOPS.map((hat) => {
+                    const point = cubicPoint(WIRE_SEGMENTS[hat.segment], hat.t);
 
-                return <SantaHat key={hat.segment} x={point.x} y={point.y} delay={hat.delay} />;
-            })}
+                    return <SantaHat key={hat.segment} x={point.x} y={point.y} delay={hat.delay} />;
+                })}
         </svg>
     );
 }
