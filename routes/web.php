@@ -10,6 +10,7 @@ use App\Http\Controllers\Shop\FeedbackController;
 use App\Http\Controllers\Shop\PaystackWebhookController;
 use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\WrappedController;
+use App\Http\Controllers\ThankYouController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::get('/admin/{path?}', function (): RedirectResponse {
     return redirect()->route('home');
 })->where('path', '.*');
 Route::get('/faqs', FaqController::class)->name('faqs');
+Route::get('/thank-you', ThankYouController::class)->name('thank-you');
 Route::get('/privacy', PrivacyController::class)->name('privacy');
 
 Route::get('/wrapped/{token}', [WrappedController::class, 'show'])
@@ -63,6 +65,7 @@ Route::post('/checkout/{order}/pay', [CheckoutController::class, 'storePaymentPr
     ->name('checkout.payment.store');
 Route::get('/checkout/paystack/callback', [CheckoutController::class, 'paystackCallback'])
     ->name('checkout.paystack.callback');
+Route::get('/checkout/confirmation/{order}/receipt', [CheckoutController::class, 'receipt'])->name('checkout.receipt');
 Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 
 Route::post('/webhooks/paystack', PaystackWebhookController::class)

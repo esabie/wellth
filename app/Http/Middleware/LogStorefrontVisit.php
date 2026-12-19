@@ -69,6 +69,7 @@ class LogStorefrontVisit
             'checkout.create' => 'Visitor opened checkout.',
             'checkout.payment' => $this->orderMessage($request, 'Visitor opened payment for order '),
             'checkout.confirmation' => $this->orderMessage($request, 'Visitor opened the confirmation for order '),
+            'checkout.receipt' => $this->orderMessage($request, 'Visitor opened the receipt for order '),
             'feedback.show' => $this->feedbackMessage($request),
             'wrapped.show' => $this->wrappedMessage($request),
             default => null,

@@ -9,6 +9,7 @@
     --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
     --font-serif: 'Fraunces', ui-serif, Georgia, serif;
+    --font-script: 'Great Vibes', cursive;
 
     --color-forest: #1f3d2a;
     --color-punch: #e85d2a;
@@ -52,6 +53,65 @@
 }
 
 @layer components {
+    .christmas-bulb {
+        transform-box: fill-box;
+        transform-origin: top center;
+        animation: christmas-bulb-swing 3.6s ease-in-out infinite;
+    }
+
+    .christmas-bulb-glow {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: christmas-bulb-glow 2.8s ease-in-out infinite;
+    }
+
+    .christmas-hat {
+        transform-box: fill-box;
+        transform-origin: top center;
+        animation: christmas-hat-sway 4.5s ease-in-out infinite;
+    }
+
+    @keyframes christmas-bulb-swing {
+        0%,
+        100% {
+            transform: rotate(-11deg);
+        }
+
+        50% {
+            transform: rotate(11deg);
+        }
+    }
+
+    @keyframes christmas-bulb-glow {
+        0%,
+        100% {
+            opacity: 0.1;
+        }
+
+        50% {
+            opacity: 0.28;
+        }
+    }
+
+    @keyframes christmas-hat-sway {
+        0%,
+        100% {
+            transform: rotate(-4deg);
+        }
+
+        50% {
+            transform: rotate(4deg);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .christmas-bulb,
+        .christmas-bulb-glow,
+        .christmas-hat {
+            animation: none;
+        }
+    }
+
     .hero-slide-image {
         transform: none;
         transition: transform 6.5s cubic-bezier(0.22, 1, 0.36, 1);

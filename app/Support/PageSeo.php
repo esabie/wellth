@@ -83,6 +83,11 @@ class PageSeo
                 'description' => 'What Wellth is, how ordering works, and answers about our Ghana wellness shots, ingredients, and storage.',
                 'jsonLd' => $this->faqSchema(),
             ],
+            'thank-you' => [
+                ...$page,
+                'title' => 'Thank you',
+                'description' => 'If you made space in your budget for Wellth this year, thank you.',
+            ],
             'privacy' => [
                 ...$page,
                 'title' => 'Privacy Policy',
@@ -95,6 +100,11 @@ class PageSeo
             'checkout.confirmation' => [
                 ...$page,
                 'title' => $this->confirmationTitle($request->route('order')),
+                'index' => false,
+            ],
+            'checkout.receipt' => [
+                ...$page,
+                'title' => 'Receipt',
                 'index' => false,
             ],
             'feedback.show' => [...$page, 'title' => 'Share feedback', 'index' => false],

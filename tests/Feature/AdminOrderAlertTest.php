@@ -100,13 +100,15 @@ test('placing an order emails, texts, and databases the admin', function () {
             && in_array('mail', $channels, true),
     );
 
-    Notification::assertNotSentTo(
-        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0555000111')),
+    Notification::assertSentOnDemand(
         OrderPlacedCustomerSmsNotification::class,
+        fn (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0555000111')
+            && $notification->order->is($order)
+            && in_array(MnotifyChannel::class, $channels, true),
     );
 });
 
-test('placing an order logs the payment proof sms without sending it', function () {
+test('placing an order sends the awaiting payment sms', function () {
     Notification::fake();
     Event::fake([MessageLogged::class]);
     Http::preventStrayRequests();
@@ -123,9 +125,11 @@ test('placing an order logs the payment proof sms without sending it', function 
         'shipping_region' => 'Greater Accra',
     ]);
 
-    Notification::assertNotSentTo(
-        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0555000111')),
+    Notification::assertSentOnDemand(
         OrderPlacedCustomerSmsNotification::class,
+        fn (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0555000111')
+            && $notification->order->is($order)
+            && in_array(MnotifyChannel::class, $channels, true),
     );
 
     Event::assertDispatched(
@@ -134,7 +138,7 @@ test('placing an order logs the payment proof sms without sending it', function 
             && $event->message === 'orders.customer_payment_sms_logged'
             && ($event->context['order'] ?? null) === $order->uuid
             && ($event->context['phone'] ?? null) === PhoneNumber::forSms('0555000111')
-            && ($event->context['sent'] ?? null) === false
+            && ($event->context['sent'] ?? null) === true
             && str_contains((string) ($event->context['body'] ?? ''), route('checkout.payment', $order)),
     );
 });

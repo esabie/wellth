@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import HangingChristmasDecor from '../../Components/HangingChristmasDecor';
 import ProductCard from '../../Components/ProductCard';
 import ShopLayout from '../../Layouts/ShopLayout';
 
@@ -15,8 +16,9 @@ export default function Index({ products, categories, filters }) {
 
     return (
         <ShopLayout>
-            <section className="bg-[#f3efe6]">
-                <div className="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:px-6 sm:pt-14 sm:pb-8">
+            <section className="relative overflow-hidden bg-[#f3efe6]">
+                <HangingChristmasDecor />
+                <div className="mx-auto max-w-6xl px-4 pt-20 pb-6 sm:px-6 sm:pt-36 sm:pb-8 lg:pt-44">
                     <p className="text-xs font-bold tracking-[0.2em] text-forest/50 uppercase">
                         Shop all
                     </p>

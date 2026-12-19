@@ -117,12 +117,20 @@ export default function Confirmation({ order }) {
                     </div>
                 </div>
 
-                <Link
-                    href="/shop"
-                    className="mt-8 inline-flex cursor-pointer rounded-full bg-ink px-6 py-3 text-sm font-bold text-white transition hover:bg-leaf-800"
-                >
-                    Back to shop
-                </Link>
+                <div className="mt-8 flex flex-wrap gap-3">
+                    <Link
+                        href={`/checkout/confirmation/${order.uuid}/receipt`}
+                        className="inline-flex cursor-pointer rounded-full bg-ink px-6 py-3 text-sm font-bold text-white transition hover:bg-leaf-800"
+                    >
+                        View receipt
+                    </Link>
+                    <Link
+                        href="/shop"
+                        className="inline-flex cursor-pointer rounded-full px-6 py-3 text-sm font-bold text-ink ring-1 ring-black/10 transition hover:bg-white"
+                    >
+                        Back to shop
+                    </Link>
+                </div>
             </section>
         </ShopLayout>
     );

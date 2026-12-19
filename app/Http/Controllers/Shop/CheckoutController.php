@@ -306,6 +306,17 @@ class CheckoutController extends Controller
         ]);
     }
 
+    public function receipt(Order $order): Response
+    {
+        abort_unless($order->isPaid() || $order->isAwaitingConfirmation(), 404);
+
+        $order->load('items');
+
+        return Inertia::render('Checkout/Receipt', [
+            'order' => $this->orderPayload($order),
+        ]);
+    }
+
     private function redirectToPaystackOrPaymentPage(
         Order $order,
         StartPaystackPayment $startPaystackPayment,
@@ -365,16 +376,130 @@ class CheckoutController extends Controller
             'total' => $order->total,
             'currency' => $order->currency,
             'payment_reference' => $order->paymentReference(),
+            'payment_method' => $this->paymentMethod($order),
             'has_payment_proof' => filled($order->payment_proof_path),
             'payment_submitted_at' => $order->payment_submitted_at?->toIso8601String(),
             'paid_at' => $order->paid_at?->toIso8601String(),
+            'issued_at' => $this->receiptIssuedAt($order),
+            'shop' => [
+                'name' => (string) config('app.name', 'Wellth'),
+                'line' => 'Accra, Ghana · @wellth.gh',
+                'phone' => 'admin@wellthgh.com',
+            ],
+            'summary' => $this->receiptSummary($order),
             'items' => $order->items->map(fn ($item): array => [
                 'product_name' => $item->product_name,
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'line_total' => $item->line_total,
                 'pack_label' => $item->packLabel(),
+                'option_label' => $item->optionLabel(),
             ]),
         ];
+    }
+
+    private function paymentMethod(Order $order): string
+    {
+        if (filled($order->payment_proof_path)) {
+            return 'MoMo';
+        }
+
+        if (filled($order->paystack_access_code)) {
+            return 'Paystack';
+        }
+
+        return 'Cash';
+    }
+
+    private function receiptIssuedAt(Order $order): string
+    {
+        $issuedAt = $order->paid_at ?? $order->payment_submitted_at ?? $order->created_at;
+
+        return $issuedAt->timezone('Africa/Accra')->format('d/m/Y h:i A');
+    }
+
+    /**
+     * @return list<array{label: string, amount: string|null, text: string|null, emphasis: bool}>
+     */
+    private function receiptSummary(Order $order): array
+    {
+        $rows = [
+            $this->receiptTextRow('Items', (string) $order->items->sum('quantity')),
+            $this->receiptAmountRow('Sub Total', (string) $order->subtotal),
+        ];
+
+        if ($this->isPositiveAmount($order->loyalty_discount_amount)) {
+            $rows[] = $this->receiptAmountRow(
+                'Loyalty discount',
+                $this->negateAmount((string) $order->loyalty_discount_amount),
+            );
+        }
+
+        $promo = bcsub(
+            bcsub((string) $order->discount_amount, (string) $order->loyalty_discount_amount, 2),
+            (string) $order->points_discount_amount,
+            2,
+        );
+
+        if ($this->isPositiveAmount($promo)) {
+            $label = filled($order->promo_code) ? 'Promo '.$order->promo_code : 'Promo';
+            $rows[] = $this->receiptAmountRow($label, $this->negateAmount($promo));
+        }
+
+        if ($this->isPositiveAmount($order->points_discount_amount)) {
+            $rows[] = $this->receiptAmountRow(
+                'Points',
+                $this->negateAmount((string) $order->points_discount_amount),
+            );
+        }
+
+        if ($this->isPositiveAmount($order->shipping_amount)) {
+            $rows[] = $this->receiptAmountRow('Delivery', (string) $order->shipping_amount);
+        }
+
+        if ($this->isPositiveAmount($order->service_fee_amount)) {
+            $rows[] = $this->receiptAmountRow('Service fee', (string) $order->service_fee_amount);
+        }
+
+        $rows[] = $this->receiptAmountRow('Grand Total', (string) $order->total, true);
+        $rows[] = $this->receiptTextRow('Paid by', $this->paymentMethod($order));
+
+        return $rows;
+    }
+
+    /**
+     * @return array{label: string, amount: string|null, text: string|null, emphasis: bool}
+     */
+    private function receiptAmountRow(string $label, string $amount, bool $emphasis = false): array
+    {
+        return [
+            'label' => $label,
+            'amount' => $amount,
+            'text' => null,
+            'emphasis' => $emphasis,
+        ];
+    }
+
+    /**
+     * @return array{label: string, amount: string|null, text: string|null, emphasis: bool}
+     */
+    private function receiptTextRow(string $label, string $text): array
+    {
+        return [
+            'label' => $label,
+            'amount' => null,
+            'text' => $text,
+            'emphasis' => false,
+        ];
+    }
+
+    private function isPositiveAmount(mixed $amount): bool
+    {
+        return bccomp((string) $amount, '0', 2) === 1;
+    }
+
+    private function negateAmount(string $amount): string
+    {
+        return bcsub('0', $amount, 2);
     }
 }

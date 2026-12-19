@@ -34,6 +34,7 @@ class StorefrontVisitLog
         'checkout.create',
         'checkout.payment',
         'checkout.confirmation',
+        'checkout.receipt',
     ];
 
     /**

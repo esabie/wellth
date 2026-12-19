@@ -26,16 +26,18 @@ class LogOrderPlacedCustomerSms
             }
 
             $phone = PhoneNumber::forSms($order->customer_phone);
-            $message = (new OrderPlacedCustomerSmsNotification($order))->toMnotify(
-                Notification::route(MnotifyChannel::class, $phone),
-            );
+            $notifiable = Notification::route(MnotifyChannel::class, $phone);
+            $notification = new OrderPlacedCustomerSmsNotification($order);
+            $message = $notification->toMnotify($notifiable);
+
+            $notifiable->notifyNow($notification);
 
             Log::info('orders.customer_payment_sms_logged', [
                 'order' => $order->uuid,
                 'phone' => $phone,
                 'body' => $message,
                 'message_length' => strlen($message),
-                'sent' => false,
+                'sent' => true,
             ]);
         } catch (Throwable $exception) {
             Log::error('orders.customer_payment_sms_log_failed', [

@@ -14,6 +14,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -134,7 +135,7 @@ test('a full bottle requires a price above zero', function () {
     expect(Order::query()->count())->toBe(0);
 });
 
-test('saving a full bottle logs the payment sms and does not text the customer or the admin', function () {
+test('saving a full bottle texts the customer a payment link and does not text the admin', function () {
     Notification::fake();
     Event::fake([MessageLogged::class]);
     config(['services.mnotify.api_key' => 'test-mnotify-key']);
@@ -182,16 +183,18 @@ test('saving a full bottle logs the payment sms and does not text the customer o
         ->and($item->blend)->toHaveCount(10)
         ->and(app(BlendBottle::class)->describe($item->blend))->toBe('Ginger × 4, Pineapple × 3, Lemon × 3');
 
-    Notification::assertNotSentTo(
-        Notification::route(MnotifyChannel::class, PhoneNumber::forSms('0244000111')),
+    Notification::assertSentOnDemand(
         OrderPlacedCustomerSmsNotification::class,
+        fn (OrderPlacedCustomerSmsNotification $notification, array $channels, object $notifiable): bool => $notifiable->routes[MnotifyChannel::class] === PhoneNumber::forSms('0244000111')
+            && $notification->order->is($order)
+            && in_array(MnotifyChannel::class, $channels, true),
     );
 
     Event::assertDispatched(
         MessageLogged::class,
         fn (MessageLogged $event): bool => $event->level === 'info'
             && $event->message === 'orders.customer_payment_sms_logged'
-            && ($event->context['sent'] ?? null) === false
+            && ($event->context['sent'] ?? null) === true
             && str_contains((string) ($event->context['body'] ?? ''), route('checkout.payment', $order)),
     );
 
@@ -199,8 +202,8 @@ test('saving a full bottle logs the payment sms and does not text the customer o
 });
 
 test('saving a blend order still succeeds when texting is not configured', function () {
-    Notification::fake();
     config(['services.mnotify.api_key' => null]);
+    Http::preventStrayRequests();
 
     $this->actingAs(User::factory()->create());
 
@@ -221,8 +224,6 @@ test('saving a blend order still succeeds when texting is not configured', funct
         ->assertHasNoErrors();
 
     expect(Order::query()->count())->toBe(1);
-
-    Notification::assertNothingSent();
 });
 
 test('adding another blend keeps the first drink and starts an empty bottle', function () {
