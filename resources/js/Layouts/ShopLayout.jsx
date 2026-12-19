@@ -187,10 +187,10 @@ export default function ShopLayout({ children, overlayHeader = false }) {
                             overlayHeader ? 'top-[5.75rem] sm:top-[6.75rem]' : 'top-0'
                         }`}
                     >
-                        <HangingChristmasDecor showHats={false} />
+                        <HangingChristmasDecor />
                     </div>
                 )}
-                <div className={showSiteLights && !overlayHeader ? 'pt-16 sm:pt-24 lg:pt-28' : undefined}>
+                <div className={showSiteLights && !overlayHeader ? 'pt-20 sm:pt-36 lg:pt-44' : undefined}>
                     {children}
                 </div>
             </main>
