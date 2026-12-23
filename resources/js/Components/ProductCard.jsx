@@ -124,7 +124,7 @@ export default function ProductCard({ product }) {
                         <svg
                             aria-hidden="true"
                             viewBox="0 0 24 24"
-                            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                            className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${product.slug === 'fruit-basket' ? 'hidden sm:block' : ''}`}
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="1.8"
@@ -134,7 +134,9 @@ export default function ProductCard({ product }) {
                             <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
                             <circle cx="12" cy="12" r="2.5" />
                         </svg>
-                        <span>View product</span>
+                        <span className={product.slug === 'fruit-basket' ? 'whitespace-nowrap' : undefined}>
+                            {product.slug === 'fruit-basket' ? 'View Basket Options' : 'View product'}
+                        </span>
                     </Link>
                 ) : (
                     <button
