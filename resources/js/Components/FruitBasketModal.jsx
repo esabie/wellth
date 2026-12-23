@@ -105,6 +105,10 @@ export default function FruitBasketModal({ basket, adding, onCancel, onAdd }) {
                     ))}
                 </ul>
 
+                <p className="fruit-basket-modal-copy mt-4 text-sm leading-relaxed font-bold text-ink" style={{ animationDelay: '900ms' }}>
+                    NB: Final arrangements depend on seasonality of fruits
+                </p>
+
                 <div className="fruit-basket-modal-actions mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button
                         type="button"
