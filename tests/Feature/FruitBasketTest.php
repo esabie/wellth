@@ -15,14 +15,14 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-test('the shop lists Wellth Fruit Basket with a view product action', function () {
+test('the shop lists Wellth basket with a view product action', function () {
     $this->get(route('shop.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Index')
             ->where('products.data', fn ($products) => collect($products)->contains(
                 fn (array $item): bool => $item['slug'] === Product::FRUIT_BASKET_SLUG
-                    && $item['name'] === 'Wellth Fruit Basket'
+                    && $item['name'] === 'Wellth basket'
                     && $item['view_product'] === true
                     && $item['price_from'] === true
                     && $item['price'] === '400.00'
@@ -38,7 +38,7 @@ test('the fruit basket page lists each basket type', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Show')
-            ->where('product.name', 'Wellth Fruit Basket')
+            ->where('product.name', 'Wellth basket')
             ->where('product.image', '/images/formulas/fruit-basket.jpg')
             ->where('product.chooses_basket_type', true)
             ->has('product.basket_types', 5)
@@ -59,7 +59,7 @@ test('a fruit basket cannot be added without a basket type', function () {
         ])
         ->assertRedirect(route('shop.show', $product))
         ->assertSessionHasErrors([
-            'basket_type' => 'Please choose a basket type before adding Wellth Fruit Basket.',
+            'basket_type' => 'Please choose a basket type before adding Wellth basket.',
         ]);
 
     expect(app(Cart::class)->count())->toBe(0);
@@ -110,12 +110,12 @@ test('checkout stores the chosen fruit basket name and price', function () {
     $item = $order->items->first();
 
     expect($item)->toBeInstanceOf(OrderItem::class)
-        ->and($item->product_name)->toBe('Wellth Fruit Basket')
+        ->and($item->product_name)->toBe('Wellth basket')
         ->and($item->basket_type)->toBe('eden')
         ->and($item->optionLabel())->toBe('Eden')
         ->and($item->unit_price)->toBe('1500.00')
         ->and($item->line_total)->toBe('1500.00')
-        ->and($item->namedQuantity())->toBe('Wellth Fruit Basket × 1 (Eden)')
+        ->and($item->namedQuantity())->toBe('Wellth basket × 1 (Eden)')
         ->and($order->subtotal)->toBe('1500.00');
 });
 
@@ -194,6 +194,6 @@ test('hq order pages show the chosen fruit basket name', function () {
     ])
         ->assertOk()
         ->assertCanSeeTableRecords($order->items)
-        ->assertSee('Wellth Fruit Basket')
+        ->assertSee('Wellth basket')
         ->assertSee('Vine');
 });

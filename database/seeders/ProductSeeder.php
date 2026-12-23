@@ -181,10 +181,10 @@ class ProductSeeder extends Seeder
             ['slug' => Product::FRUIT_BASKET_SLUG],
             [
                 'category_id' => $fruitBaskets->id,
-                'name' => 'Wellth Fruit Basket',
+                'name' => 'Wellth basket',
                 'sku' => 'WL-FRUIT-BASKET',
                 'short_description' => 'Choose Flourish, Bloom, Vine, Blossom, or Eden.',
-                'description' => 'A Wellth fruit basket arranged with fresh fruit. Pick the basket that fits the occasion, then add it to your cart.',
+                'description' => 'A Wellth basket arranged with fresh fruit. Pick the basket that fits the occasion, then add it to your cart.',
                 'bottle_size' => null,
                 'pack_units' => 1,
                 'taste' => null,

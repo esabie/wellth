@@ -139,7 +139,7 @@ class ProductForm
                             ->columnSpanFull(),
                     ]),
                 Section::make('Basket types')
-                    ->description('Used by Wellth Fruit Basket. Shoppers pick a type on the product page, then add that basket to the cart.')
+                    ->description('Used by Wellth basket. Shoppers pick a type on the product page, then add that basket to the cart.')
                     ->schema([
                         Repeater::make('basket_types')
                             ->schema([

@@ -124,7 +124,7 @@ class CreateCheckoutOrder
 
                 if ($item['product']->choosesBasketType() && ($item['basket_type'] ?? null) === null) {
                     throw new InvalidArgumentException(
-                        'Please choose a basket type for Wellth Fruit Basket before checkout.',
+                        'Please choose a basket type for Wellth basket before checkout.',
                     );
                 }
 

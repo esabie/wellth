@@ -74,7 +74,7 @@ class StoreCartItemRequest extends FormRequest
                     $validator->errors()->add('basket_type', $exception->getMessage());
                 }
             } elseif ($this->filled('basket_type')) {
-                $validator->errors()->add('basket_type', 'Only Wellth Fruit Basket uses a basket type.');
+                $validator->errors()->add('basket_type', 'Only Wellth basket uses a basket type.');
             }
 
             if (! $this->exists('pack')) {

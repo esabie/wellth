@@ -232,7 +232,7 @@ class Cart
         }
 
         if ($product->choosesBasketType() && ($basketType === null || $basketType === '')) {
-            throw new \InvalidArgumentException('Choose a basket type for Wellth Fruit Basket.');
+            throw new \InvalidArgumentException('Choose a basket type for Wellth basket.');
         }
 
         if (! $product->requiresLactoseChoice()) {

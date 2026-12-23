@@ -34,10 +34,10 @@ return new class extends Migration
         $existingId = DB::table('products')->where('slug', FruitBaskets::SLUG)->value('id');
         $payload = [
             'category_id' => $categoryId,
-            'name' => 'Wellth Fruit Basket',
+            'name' => 'Wellth basket',
             'sku' => FruitBaskets::SKU,
             'short_description' => 'Choose Flourish, Bloom, Vine, Blossom, or Eden.',
-            'description' => 'A Wellth fruit basket arranged with fresh fruit. Pick the basket that fits the occasion, then add it to your cart.',
+            'description' => 'A Wellth basket arranged with fresh fruit. Pick the basket that fits the occasion, then add it to your cart.',
             'price' => FruitBaskets::defaults()[0]['price'],
             'pack_units' => 1,
             'image_path' => '/images/formulas/fruit-basket.jpg',

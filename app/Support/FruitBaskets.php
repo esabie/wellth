@@ -160,7 +160,7 @@ class FruitBaskets
         $type = $this->find($product, is_string($slug) ? $slug : null);
 
         if ($type === null) {
-            throw new InvalidArgumentException('Please choose a basket type before adding Wellth Fruit Basket.');
+            throw new InvalidArgumentException('Please choose a basket type before adding Wellth basket.');
         }
 
         return $type;

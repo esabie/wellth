@@ -75,7 +75,7 @@ export default function FruitBasketModal({ basket, adding, onCancel, onAdd }) {
                 className="fruit-basket-modal-panel relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-[0_24px_80px_-24px_rgba(26,26,26,0.45)] outline-none sm:p-8"
             >
                 <p className="fruit-basket-modal-copy fruit-basket-modal-copy-1 text-[11px] font-bold tracking-[0.16em] text-forest/55 uppercase">
-                    Wellth Fruit Basket
+                    Wellth basket
                 </p>
                 <h2
                     id={titleId}
