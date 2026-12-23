@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Product;
+use App\Support\FruitBaskets;
 use App\Support\MonthlyPack;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,7 @@ class StoreCartItemRequest extends FormRequest
             'pack' => ['sometimes', 'array', 'min:1'],
             'pack.*.product_id' => ['required', 'integer'],
             'pack.*.quantity' => ['required', 'integer', 'min:1'],
+            'basket_type' => ['sometimes', 'nullable', 'string', 'max:40'],
         ];
     }
 
@@ -63,6 +65,16 @@ class StoreCartItemRequest extends FormRequest
                     'with_ginger',
                     'Please choose a ginger option before adding Tigernut Drink.',
                 );
+            }
+
+            if ($product->choosesBasketType()) {
+                try {
+                    app(FruitBaskets::class)->require($product, $this->input('basket_type'));
+                } catch (InvalidArgumentException $exception) {
+                    $validator->errors()->add('basket_type', $exception->getMessage());
+                }
+            } elseif ($this->filled('basket_type')) {
+                $validator->errors()->add('basket_type', 'Only Wellth Fruit Basket uses a basket type.');
             }
 
             if (! $this->exists('pack')) {

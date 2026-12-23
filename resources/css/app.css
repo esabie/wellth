@@ -431,4 +431,109 @@
             stroke-dashoffset: 0;
         }
     }
+
+    .fruit-basket-modal-backdrop {
+        animation: fruit-basket-modal-backdrop-in 980ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .fruit-basket-modal-panel {
+        animation: fruit-basket-modal-panel-in 1180ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+        will-change: transform, opacity, filter;
+    }
+
+    .fruit-basket-modal-copy {
+        animation: fruit-basket-modal-copy-in 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .fruit-basket-modal-copy-1 {
+        animation-delay: 260ms;
+    }
+
+    .fruit-basket-modal-copy-2 {
+        animation-delay: 360ms;
+    }
+
+    .fruit-basket-modal-copy-3 {
+        animation-delay: 450ms;
+    }
+
+    .fruit-basket-modal-copy-4 {
+        animation-delay: 540ms;
+    }
+
+    .fruit-basket-modal-ingredient {
+        animation: fruit-basket-modal-ingredient-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .fruit-basket-modal-actions {
+        animation: fruit-basket-modal-copy-in 760ms cubic-bezier(0.16, 1, 0.3, 1) 860ms both;
+    }
+
+    @keyframes fruit-basket-modal-backdrop-in {
+        from {
+            opacity: 0;
+            backdrop-filter: blur(0);
+            -webkit-backdrop-filter: blur(0);
+        }
+
+        to {
+            opacity: 1;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    }
+
+    @keyframes fruit-basket-modal-panel-in {
+        0% {
+            opacity: 0;
+            transform: translate3d(0, 64px, 0) scale(0.84);
+            filter: blur(12px);
+        }
+
+        62% {
+            opacity: 1;
+            transform: translate3d(0, -6px, 0) scale(1.015);
+            filter: blur(0);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            filter: blur(0);
+        }
+    }
+
+    @keyframes fruit-basket-modal-copy-in {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 18px, 0);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    @keyframes fruit-basket-modal-ingredient-in {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 14px, 0) scale(0.92);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .fruit-basket-modal-backdrop,
+        .fruit-basket-modal-panel,
+        .fruit-basket-modal-copy,
+        .fruit-basket-modal-ingredient,
+        .fruit-basket-modal-actions {
+            animation: none;
+        }
+    }
 }

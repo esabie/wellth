@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProductTag;
 use App\Support\FormulaCatalog;
+use App\Support\FruitBaskets;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
     'ritual',
     'highlights',
     'ingredients',
+    'basket_types',
     'price',
     'compare_at_price',
     'image_path',
@@ -48,6 +50,8 @@ class Product extends Model
 
     public const MONTHLY_SUBSCRIPTION_SLUG = 'monthly-shot-pack';
 
+    public const FRUIT_BASKET_SLUG = 'fruit-basket';
+
     /**
      * @return array<string, string>
      */
@@ -66,6 +70,7 @@ class Product extends Model
             'sort_order' => 'integer',
             'highlights' => 'array',
             'ingredients' => 'array',
+            'basket_types' => 'array',
         ];
     }
 
@@ -94,9 +99,20 @@ class Product extends Model
         return (bool) $this->chooses_pack || $this->slug === self::MONTHLY_SUBSCRIPTION_SLUG;
     }
 
+    public function choosesBasketType(): bool
+    {
+        return $this->slug === self::FRUIT_BASKET_SLUG
+            || (is_array($this->basket_types) && $this->basket_types !== []);
+    }
+
+    public function isFruitBasket(): bool
+    {
+        return $this->choosesBasketType();
+    }
+
     public function showsViewProductButton(): bool
     {
-        return $this->choosesPack();
+        return $this->choosesPack() || $this->choosesBasketType();
     }
 
     public function isMixedPack(): bool
@@ -109,11 +125,24 @@ class Product extends Model
 
     public function isSelectableShot(): bool
     {
-        if (! $this->is_active || $this->isMixedPack() || $this->isComingSoon()) {
+        if (! $this->is_active || $this->isMixedPack() || $this->isFruitBasket() || $this->isComingSoon()) {
             return false;
         }
 
         return ! $this->isDrink();
+    }
+
+    /**
+     * @return list<array{slug: string, name: string, price: string, ingredients: list<string>}>
+     */
+    public function basketTypes(): array
+    {
+        return app(FruitBaskets::class)->types($this);
+    }
+
+    public function startingBasketPrice(): string
+    {
+        return app(FruitBaskets::class)->startingPrice($this);
     }
 
     public function stockColumn(?bool $withGinger): string

@@ -27,6 +27,10 @@ class ItemsRelationManager extends RelationManager
                     ->getStateUsing(fn (OrderItem $record): ?string => $record->packLabel())
                     ->placeholder('—')
                     ->wrap(),
+                TextColumn::make('basket_type')
+                    ->label('Basket')
+                    ->getStateUsing(fn (OrderItem $record): ?string => $record->basketLabel())
+                    ->placeholder('—'),
                 TextColumn::make('blend')
                     ->label('Blend')
                     ->getStateUsing(function (OrderItem $record): ?string {

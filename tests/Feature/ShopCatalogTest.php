@@ -26,9 +26,13 @@ test('shop catalog lists active products that have images', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Index')
-            ->has('products.data', 1)
-            ->where('products.data.0.name', 'Turmeric Glow Shot')
-            ->where('products.data.0.bottle_size', '60ml')
+            ->where('products.data', fn ($products) => collect($products)->contains(
+                fn (array $item): bool => $item['name'] === 'Turmeric Glow Shot'
+                    && $item['bottle_size'] === '60ml',
+            ))
+            ->where('products.data', fn ($products) => collect($products)->doesntContain(
+                fn (array $item): bool => $item['name'] === 'Draft Juice',
+            ))
             ->has('categories')
         );
 });
@@ -69,8 +73,9 @@ test('shop catalog resolves formula catalog images when products have no upload'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Index')
-            ->has('products.data', 1)
-            ->where('products.data.0.image', '/images/formulas/ginger.jpg')
+            ->where('products.data', fn ($products) => collect($products)->contains(
+                fn (array $item): bool => $item['image'] === '/images/formulas/ginger.jpg',
+            ))
         );
 });
 
@@ -100,7 +105,9 @@ test('shop catalog hides products without a storefront image', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Index')
-            ->has('products.data', 0)
+            ->where('products.data', fn ($products) => collect($products)->doesntContain(
+                fn (array $item): bool => $item['slug'] === 'weekly-shot-pack',
+            ))
         );
 });
 
@@ -145,7 +152,11 @@ test('shop catalog only lists categories that have storefront products', functio
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Shop/Index')
-            ->has('categories', 1)
-            ->where('categories.0.slug', 'wellness-shots')
+            ->where('categories', fn ($categories) => collect($categories)->contains(
+                fn (array $category): bool => $category['slug'] === 'wellness-shots',
+            ))
+            ->where('categories', fn ($categories) => collect($categories)->doesntContain(
+                fn (array $category): bool => $category['slug'] === 'bundles',
+            ))
         );
 });

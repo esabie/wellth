@@ -122,17 +122,24 @@ class CreateCheckoutOrder
                     );
                 }
 
+                if ($item['product']->choosesBasketType() && ($item['basket_type'] ?? null) === null) {
+                    throw new InvalidArgumentException(
+                        'Please choose a basket type for Wellth Fruit Basket before checkout.',
+                    );
+                }
+
                 $order->items()->create([
                     'product_id' => $item['product']->id,
                     'product_name' => $item['product']->name,
                     'product_sku' => $item['product']->sku,
                     'product_slug' => $item['product']->slug,
-                    'unit_price' => $item['product']->price,
+                    'unit_price' => $item['unit_price'],
                     'quantity' => $item['quantity'],
                     'lactose_intolerant' => $item['lactose_intolerant'],
                     'with_ginger' => $item['with_ginger'],
                     'line_total' => $item['line_total'],
                     'pack_contents' => $item['pack'],
+                    'basket_type' => $item['basket_type'] ?? null,
                 ]);
             }
 

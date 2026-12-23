@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Models\Product;
 use App\Support\Cart;
+use App\Support\FruitBaskets;
 use App\Support\MonthlyPack;
 use App\Support\StorefrontVisitLog;
 use Illuminate\Http\RedirectResponse;
@@ -24,10 +25,11 @@ class CartController extends Controller
                 'id' => $item['product']->id,
                 'name' => $item['product']->name,
                 'slug' => $item['product']->slug,
-                'price' => $item['product']->price,
+                'price' => $item['unit_price'],
                 'image' => $item['product']->imageUrl(),
             ],
             'quantity' => $item['quantity'],
+            'unit_price' => $item['unit_price'],
             'line_total' => $item['line_total'],
             'lactose_intolerant' => $item['lactose_intolerant'],
             'lactose_label' => $item['lactose_label'],
@@ -35,6 +37,7 @@ class CartController extends Controller
             'ginger_label' => $item['ginger_label'],
             'option_label' => $item['option_label'],
             'pack_label' => $item['pack_label'],
+            'basket_type' => $item['basket_type'],
         ]);
 
         return Inertia::render('Cart/Index', [
@@ -64,16 +67,24 @@ class CartController extends Controller
         $pack = $product->choosesPack() && $request->exists('pack')
             ? app(MonthlyPack::class)->selection($validated['pack'], max(1, (int) $product->pack_units))
             : null;
+        $basketType = $product->choosesBasketType()
+            ? (string) ($validated['basket_type'] ?? '')
+            : null;
 
-        $cart->add($product, $quantity, $lactoseIntolerant, $withGinger, $pack);
+        $cart->add($product, $quantity, $lactoseIntolerant, $withGinger, $pack, $basketType);
 
         $preference = $cart->optionLabel($lactoseIntolerant, $withGinger);
         $packLabel = app(MonthlyPack::class)->label($pack);
+        $basketLabel = $product->choosesBasketType()
+            ? app(FruitBaskets::class)->find($product, $basketType)['name'] ?? null
+            : null;
         $note = $preference
             ? "Visitor added {$quantity} × {$product->name} ({$preference}) to the cart."
             : ($packLabel
                 ? "Visitor added {$quantity} × {$product->name} ({$packLabel}) to the cart."
-                : "Visitor added {$quantity} × {$product->name} to the cart.");
+                : ($basketLabel
+                    ? "Visitor added {$quantity} × {$product->name} ({$basketLabel}) to the cart."
+                    : "Visitor added {$quantity} × {$product->name} to the cart."));
 
         app(StorefrontVisitLog::class)->note($request, $note);
 

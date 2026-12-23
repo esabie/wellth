@@ -59,6 +59,11 @@ export default function Payment({ order }) {
                                     <span className="text-ink">
                                         {item.product_name}{' '}
                                         <span className="text-ink/45">× {item.quantity}</span>
+                                        {item.option_label && (
+                                            <span className="mt-1 block text-xs font-semibold text-forest">
+                                                {item.option_label}
+                                            </span>
+                                        )}
                                         {item.pack_label && (
                                             <span className="mt-1 block text-xs leading-snug text-forest">
                                                 {item.pack_label}

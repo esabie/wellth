@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Session;
 
 /**
  * @phpstan-type PackSelection list<array{product_id: int, name: string, slug: string, quantity: int}>
- * @phpstan-type CartLine array{product_id: int, quantity: int, lactose_intolerant: bool|null, with_ginger: bool|null, pack: PackSelection|null}
+ * @phpstan-type CartLine array{product_id: int, quantity: int, lactose_intolerant: bool|null, with_ginger: bool|null, pack: PackSelection|null, basket_type: string|null}
  * @phpstan-type CartSummaryItem array{
  *     key: string,
  *     product: array{
@@ -20,16 +20,19 @@ use Illuminate\Support\Facades\Session;
  *         image: string|null,
  *         short_description: string|null,
  *         pack_units: int,
- *         is_drink: bool
+ *         is_drink: bool,
+ *         is_fruit_basket: bool
  *     },
  *     quantity: int,
+ *     unit_price: string,
  *     line_total: string,
  *     lactose_intolerant: bool|null,
  *     lactose_label: string|null,
  *     with_ginger: bool|null,
  *     ginger_label: string|null,
  *     option_label: string|null,
- *     pack_label: string|null
+ *     pack_label: string|null,
+ *     basket_type: string|null
  * }
  */
 class Cart
@@ -45,7 +48,7 @@ class Cart
     {
         $this->forgetIfExpired();
 
-        /** @var array<int|string, array{product_id?: int, quantity?: int, lactose_intolerant?: bool|null, with_ginger?: bool|null, pack?: PackSelection|null}> $raw */
+        /** @var array<int|string, array{product_id?: int, quantity?: int, lactose_intolerant?: bool|null, with_ginger?: bool|null, pack?: PackSelection|null, basket_type?: string|null}> $raw */
         $raw = Session::get(self::SESSION_KEY, []);
 
         $items = [];
@@ -63,7 +66,8 @@ class Cart
                 ? (is_null($item['with_ginger']) ? null : (bool) $item['with_ginger'])
                 : null;
             $pack = $this->storedPack($item['pack'] ?? null);
-            $key = $this->lineKey($productId, $lactose, $withGinger, $pack);
+            $basketType = $this->storedBasketType($item['basket_type'] ?? null);
+            $key = $this->lineKey($productId, $lactose, $withGinger, $pack, $basketType);
 
             $items[$key] = [
                 'product_id' => $productId,
@@ -71,6 +75,7 @@ class Cart
                 'lactose_intolerant' => $lactose,
                 'with_ginger' => $withGinger,
                 'pack' => $pack,
+                'basket_type' => $basketType,
             ];
         }
 
@@ -93,7 +98,7 @@ class Cart
             /** @var Product $product */
             $product = $item['product'];
 
-            if ($product->isDrink()) {
+            if ($product->isDrink() || $product->isFruitBasket()) {
                 return 0;
             }
 
@@ -116,6 +121,21 @@ class Cart
         );
     }
 
+    public function skipsShotMinimumCart(): bool
+    {
+        $items = $this->detailedItems();
+
+        return $items->isNotEmpty()
+            && $items->every(fn (array $item): bool => $item['product']->isDrink() || $item['product']->isFruitBasket());
+    }
+
+    public function containsShotMinimumExemption(): bool
+    {
+        return $this->detailedItems()->contains(
+            fn (array $item): bool => $item['product']->isDrink() || $item['product']->isFruitBasket(),
+        );
+    }
+
     public function shopMinimumOrderQuantity(): int
     {
         return app(ShopSettings::class)->minimumOrderQuantity();
@@ -123,7 +143,7 @@ class Cart
 
     public function minimumOrderQuantity(): int
     {
-        if ($this->isDrinkOnlyCart()) {
+        if ($this->skipsShotMinimumCart()) {
             return 1;
         }
 
@@ -134,7 +154,7 @@ class Cart
     {
         $minimum = $this->minimumOrderQuantity();
         $remaining = $this->remainingForMinimumOrder();
-        $unit = $this->isDrinkOnlyCart()
+        $unit = $this->skipsShotMinimumCart()
             ? ($minimum === 1 ? 'item' : 'items')
             : 'shots';
 
@@ -143,7 +163,7 @@ class Cart
 
     public function countTowardMinimum(): int
     {
-        if ($this->isDrinkOnlyCart()) {
+        if ($this->skipsShotMinimumCart()) {
             return $this->count();
         }
 
@@ -156,7 +176,7 @@ class Cart
             return false;
         }
 
-        if ($this->containsDrink()) {
+        if ($this->containsShotMinimumExemption()) {
             return true;
         }
 
@@ -175,7 +195,7 @@ class Cart
     /**
      * @param  PackSelection|null  $pack
      */
-    public function lineKey(int $productId, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null): string
+    public function lineKey(int $productId, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null, ?string $basketType = null): string
     {
         if ($lactoseIntolerant !== null) {
             $key = $productId.':'.($lactoseIntolerant ? '1' : '0');
@@ -187,13 +207,21 @@ class Cart
 
         $fingerprint = $this->packFingerprint($pack);
 
-        return $fingerprint === '' ? $key : $key.':pack:'.$fingerprint;
+        if ($fingerprint !== '') {
+            $key .= ':pack:'.$fingerprint;
+        }
+
+        if (is_string($basketType) && $basketType !== '') {
+            $key .= ':basket:'.$basketType;
+        }
+
+        return $key;
     }
 
     /**
      * @param  PackSelection|null  $pack
      */
-    public function add(Product $product, int $quantity = 1, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null): void
+    public function add(Product $product, int $quantity = 1, ?bool $lactoseIntolerant = null, ?bool $withGinger = null, ?array $pack = null, ?string $basketType = null): void
     {
         if ($product->requiresLactoseChoice() && $lactoseIntolerant === null) {
             throw new \InvalidArgumentException('Choose a milk option for Cloudy Carrot.');
@@ -201,6 +229,10 @@ class Cart
 
         if ($product->requiresGingerChoice() && $withGinger === null) {
             throw new \InvalidArgumentException('Choose a ginger option for Tigernut Drink.');
+        }
+
+        if ($product->choosesBasketType() && ($basketType === null || $basketType === '')) {
+            throw new \InvalidArgumentException('Choose a basket type for Wellth Fruit Basket.');
         }
 
         if (! $product->requiresLactoseChoice()) {
@@ -215,8 +247,14 @@ class Cart
             $pack = null;
         }
 
+        if (! $product->choosesBasketType()) {
+            $basketType = null;
+        } else {
+            $basketType = app(FruitBaskets::class)->require($product, $basketType)['slug'];
+        }
+
         $items = $this->items();
-        $key = $this->lineKey($product->id, $lactoseIntolerant, $withGinger, $pack);
+        $key = $this->lineKey($product->id, $lactoseIntolerant, $withGinger, $pack, $basketType);
 
         if (isset($items[$key])) {
             $items[$key]['quantity'] += $quantity;
@@ -227,6 +265,7 @@ class Cart
                 'lactose_intolerant' => $lactoseIntolerant,
                 'with_ginger' => $withGinger,
                 'pack' => $pack,
+                'basket_type' => $basketType,
             ];
         }
 
@@ -314,7 +353,7 @@ class Cart
     }
 
     /**
-     * @return Collection<int, array{key: string, product: Product, quantity: int, line_total: string, lactose_intolerant: bool|null, lactose_label: string|null, with_ginger: bool|null, ginger_label: string|null, option_label: string|null, pack: PackSelection|null, pack_label: string|null}>
+     * @return Collection<int, array{key: string, product: Product, quantity: int, unit_price: string, line_total: string, lactose_intolerant: bool|null, lactose_label: string|null, with_ginger: bool|null, ginger_label: string|null, option_label: string|null, pack: PackSelection|null, pack_label: string|null, basket_type: string|null}>
      */
     public function detailedItems(): Collection
     {
@@ -335,6 +374,16 @@ class Cart
 
         return collect($items)
             ->filter(fn (array $item): bool => $products->has($item['product_id']))
+            ->filter(function (array $item) use ($products): bool {
+                /** @var Product $product */
+                $product = $products->get($item['product_id']);
+
+                if (! $product->choosesBasketType()) {
+                    return true;
+                }
+
+                return app(FruitBaskets::class)->find($product, $item['basket_type'] ?? null) !== null;
+            })
             ->map(function (array $item, string $key) use ($products): array {
                 /** @var Product $product */
                 $product = $products->get($item['product_id']);
@@ -344,19 +393,26 @@ class Cart
                 $lactoseLabel = $this->lactoseLabel($lactose);
                 $gingerLabel = $this->gingerLabel($withGinger);
                 $pack = $item['pack'] ?? null;
+                $basketType = $item['basket_type'] ?? null;
+                $basket = $product->choosesBasketType()
+                    ? app(FruitBaskets::class)->find($product, $basketType)
+                    : null;
+                $unitPrice = $basket['price'] ?? number_format((float) $product->price, 2, '.', '');
 
                 return [
                     'key' => $key,
                     'product' => $product,
                     'quantity' => $quantity,
-                    'line_total' => bcmul((string) $product->price, (string) $quantity, 2),
+                    'unit_price' => $unitPrice,
+                    'line_total' => bcmul($unitPrice, (string) $quantity, 2),
                     'lactose_intolerant' => $lactose,
                     'lactose_label' => $lactoseLabel,
                     'with_ginger' => $withGinger,
                     'ginger_label' => $gingerLabel,
-                    'option_label' => $lactoseLabel ?? $gingerLabel,
+                    'option_label' => $lactoseLabel ?? $gingerLabel ?? ($basket['name'] ?? null),
                     'pack' => $pack,
                     'pack_label' => app(MonthlyPack::class)->label($pack),
+                    'basket_type' => $basket['slug'] ?? null,
                 ];
             })
             ->values();
@@ -380,6 +436,7 @@ class Cart
      *     meets_minimum_order: bool,
      *     remaining_for_minimum_order: int,
      *     is_drink_only: bool,
+     *     skips_shot_minimum: bool,
      *     items: list<CartSummaryItem>
      * }
      */
@@ -393,6 +450,7 @@ class Cart
             'meets_minimum_order' => $this->meetsMinimumOrder(),
             'remaining_for_minimum_order' => $this->remainingForMinimumOrder(),
             'is_drink_only' => $this->isDrinkOnlyCart(),
+            'skips_shot_minimum' => $this->skipsShotMinimumCart(),
             'items' => $this->detailedItems()
                 ->map(function (array $item): array {
                     /** @var Product $product */
@@ -404,13 +462,15 @@ class Cart
                             'id' => $product->id,
                             'name' => $product->name,
                             'slug' => $product->slug,
-                            'price' => $product->price,
+                            'price' => $item['unit_price'],
                             'image' => $product->imageUrl(),
                             'short_description' => $product->short_description,
                             'pack_units' => max(1, (int) ($product->pack_units ?? 1)),
                             'is_drink' => $product->isDrink(),
+                            'is_fruit_basket' => $product->isFruitBasket(),
                         ],
                         'quantity' => $item['quantity'],
+                        'unit_price' => $item['unit_price'],
                         'line_total' => $item['line_total'],
                         'lactose_intolerant' => $item['lactose_intolerant'],
                         'lactose_label' => $item['lactose_label'],
@@ -418,6 +478,7 @@ class Cart
                         'ginger_label' => $item['ginger_label'],
                         'option_label' => $item['option_label'],
                         'pack_label' => $item['pack_label'],
+                        'basket_type' => $item['basket_type'],
                     ];
                 })
                 ->all(),
@@ -480,6 +541,17 @@ class Cart
         }
 
         return $rows === [] ? null : $rows;
+    }
+
+    private function storedBasketType(mixed $basketType): ?string
+    {
+        if (! is_string($basketType)) {
+            return null;
+        }
+
+        $basketType = trim($basketType);
+
+        return $basketType === '' ? null : $basketType;
     }
 
     /**

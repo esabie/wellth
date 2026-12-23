@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\FormulaCatalog;
+use App\Support\FruitBaskets;
 use Illuminate\Database\Seeder;
 
 class ProductSeeder extends Seeder
@@ -17,6 +18,7 @@ class ProductSeeder extends Seeder
         $shots = Category::query()->where('slug', 'wellness-shots')->firstOrFail();
         $juices = Category::query()->where('slug', 'cold-pressed-juices')->firstOrFail();
         $bundles = Category::query()->where('slug', 'bundles')->firstOrFail();
+        $fruitBaskets = Category::query()->where('slug', 'fruit-baskets')->firstOrFail();
         $formulas = app(FormulaCatalog::class)->all();
         $formulaSlugs = $formulas->pluck('product_slug');
 
@@ -175,8 +177,36 @@ class ProductSeeder extends Seeder
 
         $tigernut->save();
 
+        $fruitBasket = Product::query()->updateOrCreate(
+            ['slug' => Product::FRUIT_BASKET_SLUG],
+            [
+                'category_id' => $fruitBaskets->id,
+                'name' => 'Wellth Fruit Basket',
+                'sku' => 'WL-FRUIT-BASKET',
+                'short_description' => 'Choose Flourish, Bloom, Vine, Blossom, or Eden.',
+                'description' => 'A Wellth fruit basket arranged with fresh fruit. Pick the basket that fits the occasion, then add it to your cart.',
+                'bottle_size' => null,
+                'pack_units' => 1,
+                'taste' => null,
+                'ritual' => null,
+                'highlights' => null,
+                'ingredients' => null,
+                'basket_types' => FruitBaskets::defaults(),
+                'price' => 400.00,
+                'compare_at_price' => null,
+                'stock_quantity' => 20,
+                'is_active' => true,
+                'sort_order' => 90,
+            ],
+        );
+
+        if (blank($fruitBasket->image_path)) {
+            $fruitBasket->image_path = '/images/formulas/fruit-basket.jpg';
+            $fruitBasket->save();
+        }
+
         Product::query()
-            ->whereNotIn('slug', $formulaSlugs->push('weekly-shot-pack', Product::MONTHLY_SUBSCRIPTION_SLUG, 'cloudy-carrot', 'tigernut-drink', 'abc')->all())
+            ->whereNotIn('slug', $formulaSlugs->push('weekly-shot-pack', Product::MONTHLY_SUBSCRIPTION_SLUG, 'cloudy-carrot', 'tigernut-drink', 'abc', Product::FRUIT_BASKET_SLUG)->all())
             ->update(['is_active' => false]);
     }
 }

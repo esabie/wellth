@@ -34,6 +34,13 @@ class CategorySeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 3,
             ],
+            [
+                'name' => 'Fruit Baskets',
+                'slug' => 'fruit-baskets',
+                'description' => 'Fresh fruit baskets arranged for gifting and sharing.',
+                'is_active' => true,
+                'sort_order' => 4,
+            ],
         ];
 
         foreach ($categories as $category) {

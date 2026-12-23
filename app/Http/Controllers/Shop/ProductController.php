@@ -16,7 +16,7 @@ class ProductController extends Controller
     public function index(Request $request, FormulaCatalog $formulas): Response
     {
         $categorySlug = $request->string('category')->toString();
-        $formulaSlugs = $formulas->all()->pluck('slug')->all();
+        $formulaSlugs = $formulas->all()->pluck('slug')->push(Product::FRUIT_BASKET_SLUG)->all();
 
         $categories = Category::query()
             ->active()
@@ -48,7 +48,8 @@ class ProductController extends Controller
                 'name' => $product->name,
                 'slug' => $product->slug,
                 'short_description' => $product->short_description,
-                'price' => $product->price,
+                'price' => $product->choosesBasketType() ? $product->startingBasketPrice() : $product->price,
+                'price_from' => $product->choosesBasketType(),
                 'compare_at_price' => $product->compare_at_price,
                 'bottle_size' => $product->bottle_size ?: ($formulas->find($product->slug)['bottle_size'] ?? null),
                 'image' => $product->imageUrl($formulas),
@@ -106,7 +107,8 @@ class ProductController extends Controller
                 'name' => $related->name,
                 'slug' => $related->slug,
                 'short_description' => $related->short_description,
-                'price' => $related->price,
+                'price' => $related->choosesBasketType() ? $related->startingBasketPrice() : $related->price,
+                'price_from' => $related->choosesBasketType(),
                 'compare_at_price' => $related->compare_at_price,
                 'bottle_size' => $related->bottle_size ?: ($formulas->find($related->slug)['bottle_size'] ?? null),
                 'image' => $related->imageUrl($formulas),
@@ -122,12 +124,15 @@ class ProductController extends Controller
                 'sku' => $product->sku,
                 'short_description' => $product->short_description,
                 'description' => $product->description,
-                'price' => $product->price,
+                'price' => $product->choosesBasketType() ? $product->startingBasketPrice() : $product->price,
+                'price_from' => $product->choosesBasketType(),
                 'compare_at_price' => $product->compare_at_price,
                 'image' => $product->imageUrl($formulas),
                 'stock_quantity' => $product->stock_quantity,
                 'category' => $product->category,
                 'tags' => $product->storefrontTags(),
+                'chooses_basket_type' => $product->choosesBasketType(),
+                'basket_types' => $product->basketTypes(),
             ],
             'relatedProducts' => $relatedProducts,
         ]);

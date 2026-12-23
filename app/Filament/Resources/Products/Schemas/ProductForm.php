@@ -138,6 +138,40 @@ class ProductForm
                             ->columns(2)
                             ->columnSpanFull(),
                     ]),
+                Section::make('Basket types')
+                    ->description('Used by Wellth Fruit Basket. Shoppers pick a type on the product page, then add that basket to the cart.')
+                    ->schema([
+                        Repeater::make('basket_types')
+                            ->schema([
+                                TextInput::make('name')
+                                    ->required()
+                                    ->maxLength(80),
+                                TextInput::make('slug')
+                                    ->required()
+                                    ->maxLength(40),
+                                TextInput::make('price')
+                                    ->required()
+                                    ->numeric()
+                                    ->prefix('GH₵')
+                                    ->minValue(0),
+                                Repeater::make('ingredients')
+                                    ->simple(
+                                        TextInput::make('ingredient')
+                                            ->required()
+                                            ->maxLength(120),
+                                    )
+                                    ->defaultItems(0)
+                                    ->reorderable()
+                                    ->addActionLabel('Add ingredient')
+                                    ->columnSpanFull(),
+                            ])
+                            ->defaultItems(0)
+                            ->reorderable()
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                            ->columns(3)
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Story')
                     ->description('Powers the rich product detail page. Seeded formulas already include these; edit here to override what shoppers see.')
                     ->schema([

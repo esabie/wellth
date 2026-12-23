@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { productRequiresGingerChoice, useGingerChoice } from '../../Components/GingerChoiceModal';
 import { productRequiresLactoseChoice, useLactoseChoice } from '../../Components/LactoseChoiceModal';
+import FruitBasketModal from '../../Components/FruitBasketModal';
 import PreorderNotice from '../../Components/PreorderNotice';
 import ProductTags, { isComingSoon } from '../../Components/ProductTags';
 import ProductCard from '../../Components/ProductCard';
@@ -18,24 +19,30 @@ function formatMoney(value) {
 export default function Show({ product, relatedProducts }) {
     const [quantity, setQuantity] = useState(1);
     const [adding, setAdding] = useState(false);
-    const { flash } = usePage().props;
+    const [selectedBasket, setSelectedBasket] = useState(null);
+    const { flash, errors } = usePage().props;
     const needsLactose = productRequiresLactoseChoice(product.slug);
     const needsGinger = productRequiresGingerChoice(product.slug);
+    const choosesBasket = Boolean(product.chooses_basket_type);
+    const basketTypes = product.basket_types ?? [];
+    const basketError = Array.isArray(errors?.basket_type) ? errors.basket_type[0] : errors?.basket_type;
 
-    const postToCart = ({ lactoseIntolerant, withGinger } = {}) => {
+    const postToCart = ({ lactoseIntolerant, withGinger, basketType } = {}) => {
         setAdding(true);
         router.post(
             '/cart',
             {
                 product_id: product.id,
-                quantity,
+                quantity: choosesBasket ? 1 : quantity,
                 ...(lactoseIntolerant === null || lactoseIntolerant === undefined
                     ? {}
                     : { lactose_intolerant: lactoseIntolerant }),
                 ...(withGinger === null || withGinger === undefined ? {} : { with_ginger: withGinger }),
+                ...(basketType ? { basket_type: basketType } : {}),
             },
             {
                 ...cartMutationOptions,
+                onSuccess: () => setSelectedBasket(null),
                 onFinish: () => setAdding(false),
             },
         );
@@ -104,7 +111,9 @@ export default function Show({ product, relatedProducts }) {
                     )}
 
                     <div className="flex items-baseline gap-3">
-                        <span className="text-3xl font-semibold text-ink">{formatMoney(product.price)}</span>
+                        <span className="text-3xl font-semibold text-ink">
+                            {product.price_from ? `From ${formatMoney(product.price)}` : formatMoney(product.price)}
+                        </span>
                         {product.compare_at_price && (
                             <span className="text-lg text-leaf-700/50 line-through">
                                 {formatMoney(product.compare_at_price)}
@@ -112,9 +121,31 @@ export default function Show({ product, relatedProducts }) {
                         )}
                     </div>
 
-                    <PreorderNotice />
+                    <PreorderNotice fruitBasket={choosesBasket} />
 
-                    {comingSoon ? (
+                    {choosesBasket && !comingSoon ? (
+                        <div className="space-y-3">
+                            <p className="text-sm font-semibold uppercase tracking-wide text-leaf-700">
+                                Choose a basket
+                            </p>
+                            <div className="grid gap-3">
+                                {basketTypes.map((basket) => (
+                                    <button
+                                        key={basket.slug}
+                                        type="button"
+                                        onClick={() => setSelectedBasket(basket)}
+                                        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-forest/10 transition hover:ring-forest/25"
+                                    >
+                                        <span className="font-display text-lg font-bold text-forest">{basket.name}</span>
+                                        <span className="text-sm font-semibold text-ink">{formatMoney(basket.price)}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            {basketError && (
+                                <p className="text-sm font-semibold text-punch">{basketError}</p>
+                            )}
+                        </div>
+                    ) : comingSoon ? (
                         <button
                             type="button"
                             disabled
@@ -170,6 +201,18 @@ export default function Show({ product, relatedProducts }) {
 
             {lactoseModal}
             {gingerModal}
+            <FruitBasketModal
+                basket={selectedBasket}
+                adding={adding}
+                onCancel={() => setSelectedBasket(null)}
+                onAdd={() => {
+                    if (!selectedBasket) {
+                        return;
+                    }
+
+                    postToCart({ basketType: selectedBasket.slug });
+                }}
+            />
 
             {relatedProducts.length > 0 && (
                 <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">

@@ -49,13 +49,21 @@ function isDrink(item) {
     return Boolean(item?.product?.is_drink);
 }
 
+function isFruitBasket(item) {
+    return Boolean(item?.product?.is_fruit_basket);
+}
+
+function skipsShotMinimumItem(item) {
+    return isDrink(item) || isFruitBasket(item);
+}
+
 function unitCount(items) {
     return items.reduce((sum, item) => sum + item.quantity * packUnitsFor(item), 0);
 }
 
 function shotUnitCount(items) {
     return items.reduce((sum, item) => {
-        if (isDrink(item)) {
+        if (skipsShotMinimumItem(item)) {
             return sum;
         }
 
@@ -67,15 +75,19 @@ function isDrinkOnlyCart(items) {
     return items.length > 0 && items.every(isDrink);
 }
 
-function containsDrink(items) {
-    return items.some(isDrink);
+function skipsShotMinimumCart(items) {
+    return items.length > 0 && items.every(skipsShotMinimumItem);
+}
+
+function containsShotMinimumExemption(items) {
+    return items.some(skipsShotMinimumItem);
 }
 
 function minimumState(items, shopMinimum) {
-    const drinkOnly = isDrinkOnlyCart(items);
-    const minimumOrderQuantity = drinkOnly ? 1 : shopMinimum;
-    const countTowardMinimum = drinkOnly ? unitCount(items) : shotUnitCount(items);
-    const meetsMinimumOrder = items.length > 0 && (containsDrink(items) || countTowardMinimum >= minimumOrderQuantity);
+    const skipShotMinimum = skipsShotMinimumCart(items);
+    const minimumOrderQuantity = skipShotMinimum ? 1 : shopMinimum;
+    const countTowardMinimum = skipShotMinimum ? unitCount(items) : shotUnitCount(items);
+    const meetsMinimumOrder = items.length > 0 && (containsShotMinimumExemption(items) || countTowardMinimum >= minimumOrderQuantity);
 
     return {
         minimum_order_quantity: minimumOrderQuantity,
@@ -105,7 +117,7 @@ export function cartWithQuantity(cart, key, quantity) {
             return {
                 ...item,
                 quantity: nextQuantity,
-                line_total: money(Number(item.product.price) * nextQuantity),
+                line_total: money(Number(item.unit_price ?? item.product.price) * nextQuantity),
             };
         })
         .filter(Boolean);
@@ -122,6 +134,7 @@ export function cartWithQuantity(cart, key, quantity) {
         subtotal,
         minimum_order_quantity_shop: shopMinimum,
         is_drink_only: isDrinkOnlyCart(items),
+        skips_shot_minimum: skipsShotMinimumCart(items),
         ...minimumState(items, shopMinimum),
     };
 }

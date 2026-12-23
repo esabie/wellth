@@ -14,9 +14,9 @@ test('product belongs to a category', function () {
 });
 
 test('active scope filters correctly', function () {
-    Product::factory()->create();
-    Product::factory()->create();
-    Product::factory()->inactive()->create();
+    $activeProducts = Product::factory()->count(2)->create();
+    $inactiveProduct = Product::factory()->inactive()->create();
 
-    expect(Product::query()->active()->count())->toBe(2);
+    expect(Product::query()->active()->whereKey($activeProducts->modelKeys())->count())->toBe(2)
+        ->and(Product::query()->active()->whereKey($inactiveProduct)->exists())->toBeFalse();
 });

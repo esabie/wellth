@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FruitBaskets;
 use App\Support\MonthlyPack;
 use Database\Factories\OrderItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'line_total',
     'blend',
     'pack_contents',
+    'basket_type',
 ])]
 class OrderItem extends Model
 {
@@ -52,9 +54,9 @@ class OrderItem extends Model
     public function namedQuantity(): string
     {
         $label = sprintf('%s × %d', $this->product_name, $this->quantity);
-        $pack = $this->packLabel();
+        $detail = $this->packLabel() ?? $this->basketLabel();
 
-        return $pack === null ? $label : $label.' ('.$pack.')';
+        return $detail === null ? $label : $label.' ('.$detail.')';
     }
 
     public function lactoseLabel(): ?string
@@ -77,7 +79,26 @@ class OrderItem extends Model
 
     public function optionLabel(): ?string
     {
-        return $this->lactoseLabel() ?? $this->gingerLabel();
+        return $this->lactoseLabel() ?? $this->gingerLabel() ?? $this->basketLabel();
+    }
+
+    public function basketLabel(): ?string
+    {
+        if (! filled($this->basket_type)) {
+            return null;
+        }
+
+        $product = $this->product;
+
+        if ($product !== null) {
+            $type = app(FruitBaskets::class)->find($product, $this->basket_type);
+
+            if ($type !== null) {
+                return $type['name'];
+            }
+        }
+
+        return str($this->basket_type)->headline()->toString();
     }
 
     public function order(): BelongsTo

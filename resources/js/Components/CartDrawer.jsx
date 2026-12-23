@@ -73,7 +73,8 @@ export default function CartDrawer({ open, onClose }) {
     const remainingForMinimum = cart?.remaining_for_minimum_order ?? minimumOrderQuantity;
     const drinkOnly = cart?.is_drink_only
         ?? (items.length > 0 && items.every((item) => item.product?.is_drink));
-    const minimumUnit = drinkOnly ? (minimumOrderQuantity === 1 ? 'item' : 'items') : 'shots';
+    const skipsShotMinimum = cart?.skips_shot_minimum ?? drinkOnly;
+    const minimumUnit = skipsShotMinimum ? (minimumOrderQuantity === 1 ? 'item' : 'items') : 'shots';
 
     const markSynced = (epoch) => {
         if (epoch === syncEpochRef.current) {
@@ -259,7 +260,7 @@ export default function CartDrawer({ open, onClose }) {
                                             </div>
 
                                             <p className="mt-2 text-sm font-bold text-ink">
-                                                {formatMoney(item.product.price)}
+                                                {formatMoney(item.unit_price ?? item.product.price)}
                                             </p>
 
                                             <div className="mt-3 flex items-center gap-2">

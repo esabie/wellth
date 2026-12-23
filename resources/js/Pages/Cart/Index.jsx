@@ -38,7 +38,8 @@ export default function Index({ items: serverItems, subtotal: serverSubtotal }) 
     const remainingForMinimum = cart?.remaining_for_minimum_order ?? minimumOrderQuantity;
     const drinkOnly = cart?.is_drink_only
         ?? (items.length > 0 && items.every((item) => item.product?.is_drink));
-    const minimumUnit = drinkOnly ? (minimumOrderQuantity === 1 ? 'item' : 'items') : 'shots';
+    const skipsShotMinimum = cart?.skips_shot_minimum ?? drinkOnly;
+    const minimumUnit = skipsShotMinimum ? (minimumOrderQuantity === 1 ? 'item' : 'items') : 'shots';
 
     const markSynced = (epoch) => {
         if (epoch === syncEpochRef.current) {
@@ -135,7 +136,7 @@ export default function Index({ items: serverItems, subtotal: serverSubtotal }) 
                                                     {item.pack_label}
                                                 </p>
                                             )}
-                                            <p className="text-sm text-ink/60">{formatMoney(item.product.price)} each</p>
+                                            <p className="text-sm text-ink/60">{formatMoney(item.unit_price ?? item.product.price)} each</p>
                                         </div>
                                     </div>
 

@@ -355,6 +355,11 @@ export default function Show({
                                                             <p className="mt-0.5 text-[11px] font-semibold tracking-wide text-ink/40 uppercase">
                                                                 Brand: {app?.name ?? 'Wellth'}
                                                             </p>
+                                                            {item.option_label && (
+                                                                <p className="mt-1 text-xs font-semibold text-forest">
+                                                                    {item.option_label}
+                                                                </p>
+                                                            )}
                                                             {item.pack_label && (
                                                                 <p className="mt-1 text-xs leading-snug text-forest">
                                                                     {item.pack_label}

@@ -105,7 +105,7 @@ export default function ProductCard({ product }) {
                         )}
                     </div>
                     <p className="mt-1.5 text-sm font-semibold tracking-tight text-ink sm:mt-2 sm:text-base">
-                        {formatMoney(product.price)}
+                        {product.price_from ? `From ${formatMoney(product.price)}` : formatMoney(product.price)}
                     </p>
                     {product.short_description && (
                         <p className="mt-1.5 hidden line-clamp-2 text-sm leading-relaxed text-forest/60 sm:mt-2 sm:block">

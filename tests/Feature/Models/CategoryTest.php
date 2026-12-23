@@ -14,8 +14,9 @@ test('category has many products', function () {
 });
 
 test('active scope excludes inactive categories', function () {
-    Category::factory()->create(['is_active' => true]);
-    Category::factory()->inactive()->create();
+    $activeCategory = Category::factory()->create(['is_active' => true]);
+    $inactiveCategory = Category::factory()->inactive()->create();
 
-    expect(Category::query()->active()->count())->toBe(1);
+    expect(Category::query()->active()->whereKey($activeCategory)->exists())->toBeTrue()
+        ->and(Category::query()->active()->whereKey($inactiveCategory)->exists())->toBeFalse();
 });
