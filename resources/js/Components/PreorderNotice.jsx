@@ -9,8 +9,8 @@ export default function PreorderNotice({ className = '', fruitBasket = false }) 
             </p>
             <p className="mt-2 text-sm leading-relaxed text-forest/85">
                 {fruitBasket
-                    ? 'Our fruit baskets are prepared on a preorder basis to maintain freshness and quality. Please allow up to 48 hours for your order to be made and delivered to you.'
-                    : 'Our natural shots are prepared on a preorder basis to maintain freshness and quality. Please allow up to 48 hours for your order to be made and delivered to you.'}
+                    ? 'Our fruit baskets are prepared on a preorder basis to ensure freshness and quality. Please allow up to 48 hours for your order to be made and delivered to you.'
+                    : 'Our natural shots are prepared on a preorder basis to ensure freshness and quality. Please allow up to 48 hours for your order to be made and delivered to you.'}
             </p>
             {fruitBasket ? (
                 <>
