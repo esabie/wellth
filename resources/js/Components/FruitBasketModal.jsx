@@ -90,7 +90,7 @@ export default function FruitBasketModal({ basket, adding, onCancel, onAdd }) {
                     id={descriptionId}
                     className="fruit-basket-modal-copy fruit-basket-modal-copy-4 mt-3 text-sm leading-relaxed text-ink/70"
                 >
-                    This basket is arranged with the fruit below. Add it to your cart when you are ready.
+                    This basket is arranged with the fruits listed below.
                 </p>
 
                 <ul className="mt-5 grid grid-cols-2 gap-2">
